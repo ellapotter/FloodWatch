@@ -27,6 +27,7 @@ export function isFinalQuizUnlocked(progress) {
 }
 
 export function saveFinalQuizResult(result) {
+  // A failed retry never removes a previously saved completion.
   if (result.passed) return markMissionCompleted('final-mission');
   return loadProgress();
 }
@@ -187,6 +188,7 @@ export function renderFinalQuizPage({ random = Math.random } = {}) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!answers.has(item.id)) return;
+      // Show feedback before allowing the player to move to the next question.
       if (!isChecked) {
         checkedQuestionIds.add(item.id);
         renderQuestion({ focusFeedback: true });
@@ -206,6 +208,7 @@ export function renderFinalQuizPage({ random = Math.random } = {}) {
   }
 
   function startAttempt() {
+    // Each attempt gets a fresh answer order and empty score.
     attempt = createFinalQuizAttempt(random);
     answers = new Map();
     checkedQuestionIds = new Set();
@@ -215,6 +218,7 @@ export function renderFinalQuizPage({ random = Math.random } = {}) {
   }
 
   function renderResults() {
+    // Scores the full attempt and saves progress only when it passes.
     const result = scoreFinalQuiz(attempt, answers);
     saveFinalQuizResult(result);
     main.replaceChildren();

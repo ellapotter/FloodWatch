@@ -35,7 +35,7 @@ export const levelFourSimulation = Object.freeze({
   clientDisruptionDuration: 24000,
   disruptedClientDuration: 3500,
   statisticsWindow: 4000,
-  capacityKbps: 10,
+  capacityKbps: 10, // Kept low so amplified responses visibly congest the link.
   increasedCapacityKbps: 18,
   querySizeBytes: 100,
   normalResponseSizeBytes: 300,
@@ -62,6 +62,7 @@ export function getLevelFourBandwidthStatus(state) {
 }
 
 export function createLevelFourDiagram(title) {
+  // Level 4 connects each client to the resolvers and protected server.
   const clients = [
     { id: 'client-1', label: 'Client 1', x: 90, y: 80 },
     { id: 'client-2', label: 'Client 2', x: 90, y: 210 },
@@ -119,6 +120,7 @@ const levelFourHints = Object.freeze({
 });
 
 export function getLevelFourInvestigation(selection, state) {
+  // Packet evidence exposes spoofed sources without adding live device statistics.
   if (!selection) return null;
   if (selection.kind === 'server') {
     return createInvestigationContext(content.server, {
@@ -199,6 +201,7 @@ export function getLevelFourResolverState(state) {
 }
 
 export const levelFourMission = defineNetworkMission({
+  // The shared mission page reads this configuration for every Level 4 panel.
   id: 'dns-amplification',
   instructions: 'Observe how clients use DNS resolvers before contacting the web server. Investigate packet routes, source addresses, response sizes, inbound capacity, and packet loss to identify reflected traffic.',
   statistics: [

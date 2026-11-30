@@ -3,6 +3,7 @@ import { loadProgress } from '../panels/missionCardPanel.js';
 import { networkGlossaryById } from '../glossary/networkGlossary.js';
 import { createIcon, decorateHeading, gameFlowIconMappings } from '../icons/iconSystem.js';
 
+// Explains the order of actions used in every mission.
 const steps = [
   ['Observe', 'Watch clients, packets, and servers communicate normally. As the scenario develops, look for changes or unusual behavior.'],
   ['Investigate', 'Select network objects such as clients, servers, packets, and connections to learn what they are doing.'],
@@ -12,6 +13,7 @@ const steps = [
   ['Complete', 'Finish the mission after the network has been defended. Missions must be completed in order.'],
 ];
 
+// Describes the controls available while observing a network.
 const controls = [
   ['Network Observer', 'The main mission area. Devices, connection lines, and moving packets represent network activity.', 'network'],
   ['Play', 'Starts or resumes the network simulation.', 'play'],
@@ -25,6 +27,7 @@ const controls = [
   ['Mitigate', 'Lets you select a defense after correctly identifying the attack.', 'shield-check'],
 ];
 
+// Introduces networking terms before they appear in investigations.
 const fundamentals = [
   ['Client', 'A device or application that requests information or services from another device called a server. For example, a web browser acts as a client when requesting a web page.', 'monitor'],
   ['Server', 'A device or application that provides information or services to clients over a network. A web server receives requests from clients and sends back web pages or other resources.', 'server'],
@@ -35,6 +38,7 @@ const fundamentals = [
   ['Connection', 'A communication link established between two devices or applications so they can exchange information. Some types of communication, such as TCP, require a connection to be established first.', 'network'],
 ];
 
+// Attack names and explanations stay hidden until their level is completed.
 export const helpAttackEntries = Object.freeze([
   Object.freeze({
     missionId: 'syn-flood',
@@ -306,6 +310,7 @@ const renderers = {
   dos: createAttacks,
 };
 
+// Builds the help reference using the player's saved progress.
 export function renderHelpPage({ returnRoute = null } = {}) {
   const page = document.createElement('div');
   const main = document.createElement('main');

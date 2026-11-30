@@ -1,3 +1,4 @@
+/* Shared navigation and page layouts. */
 .site-header {
   border-bottom: 1px solid var(--border);
 }
@@ -35,6 +36,7 @@
   margin: var(--space-8) auto;
 }
 
+/* Home page mission cards and progress summary. */
 .home-layout {
   grid-template-columns: minmax(0, 3fr) minmax(14rem, 1fr);
 }
@@ -217,6 +219,7 @@
   align-self: end;
 }
 
+/* Final Knowledge Challenge questions, feedback, and results. */
 .final-quiz-page {
   grid-template-columns: minmax(0, 1fr);
   max-width: 72rem;
@@ -637,6 +640,7 @@
   max-width: none;
 }
 
+/* Mission workspace, observer, and simulation controls. */
 .mission-workspace {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(16rem, 1fr);
@@ -684,6 +688,7 @@
 
 .mission-workspace__sidebar > .panel,
 .mitigation-status-slot > .panel,
+/* Investigation, evidence, reporting, and mitigation panels. */
 .investigation-panel {
   background: var(--color-surface-supporting);
 }

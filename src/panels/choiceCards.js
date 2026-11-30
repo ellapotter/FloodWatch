@@ -10,7 +10,7 @@ export function shuffleChoices(choices, random = Math.random) {
   return shuffled;
 }
 
-/** Renders the accessible radio-card pattern shared by report and mitigation forms. */
+// Renders the radio cards shared by report and mitigation forms.
 export function renderChoiceCards(container, {
   choices,
   inputName,
@@ -39,6 +39,7 @@ export function renderChoiceCards(container, {
     card.append(heading);
 
     if (includeDescriptions) {
+      // Report choices stay plain while mitigation descriptions can use glossary links.
       const description = document.createElement('p');
       if (enableGlossary) setGlossaryText(description, choice.description);
       else description.textContent = choice.description;

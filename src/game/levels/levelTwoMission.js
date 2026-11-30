@@ -59,6 +59,7 @@ export function getLevelTwoBandwidthStatus(state) {
 }
 
 export function createLevelTwoDiagram(title) {
+    // All Level 2 traffic crosses the router before reaching the server.
     const diagram = createClientServerDiagram(title);
     const router = Object.freeze({
         id: 'network-router',
@@ -101,6 +102,7 @@ export const shouldHintLevelTwoPacket = levelTwoHints.shouldHintPacket;
 
 // Returns the appropriate educational explanation.
 export function getLevelTwoInvestigation(selection, state) {
+    // Investigation content changes with the selected device or packet.
     if (!selection) return null;
 
     if (selection.kind === 'server') {
@@ -189,6 +191,7 @@ export function getLevelTwoRouterState(state) {
 }
 
 export const levelTwoMission = defineNetworkMission({
+    // The mission definition connects content, statistics, visuals, and simulation behavior.
     id: 'udp-flood',
     instructions: 'Observe how clients exchange UDP datagrams with the server. Watch the incoming traffic, bandwidth demand, and packet loss to identify behavior that disrupts legitimate communication.',
     blockOverlayLabel: 'UDP Blocked',

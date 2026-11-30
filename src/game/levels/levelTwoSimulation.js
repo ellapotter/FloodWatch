@@ -1,8 +1,9 @@
 import { TrafficSimulation } from '../trafficSimulation.js';
 
 export class LevelTwoSimulation extends TrafficSimulation {
-    getPacketIdPrefix() {return 'udp-packet';}
+    getPacketIdPrefix() { return 'udp-packet'; }
 
+    // Restores UDP traffic, bandwidth history, and router state.
     resetBehavior() {
         this.activeClients = new Map();
         this.nextClientId = 1;
@@ -28,6 +29,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         this.scheduleInitialClients();
     }
 
+    // Creates one client and tracks whether it is the attack source.
     makeClient(slotIndex, isAttackSource = false) {
         const slot = this.clientSlots[slotIndex];
         const number = this.nextClientId++;
@@ -61,7 +63,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         return super.removeClient(clientId, replace);
     }
 
-    createAttackClient(slotIndex) {return this.makeClient(slotIndex, true);}
+    createAttackClient(slotIndex) { return this.makeClient(slotIndex, true); }
 
     getVisibleClients() {
         return [...this.activeClients.values()].map((client) => ({
@@ -82,8 +84,12 @@ export class LevelTwoSimulation extends TrafficSimulation {
         this.dropHistory = this.dropHistory.filter((time) => time > cutoff);
     } 
 
-    getWindowCapacityBytes() { return (((this.effectiveCapacityKbps * 1000) / 8) *(this.configuration.statisticsWindow / 1000));}
+    getWindowCapacityBytes() {
+        return (this.effectiveCapacityKbps * 1000 / 8)
+            * (this.configuration.statisticsWindow / 1000);
+    }
 
+    // Marks packets that have not reached the congested router as dropped.
     stopPacketsWaitingAtRouter(reason = 'capacity') {
         const router = this.routers[0];
         if (!router) return;
@@ -109,6 +115,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         });
     }
 
+    // Checks filtering and available bandwidth before accepting a datagram.
     admitDatagram(client, isAttack) {
         const mitigation = this.activeMitigationId;
 
@@ -192,6 +199,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         }
     }
 
+    // Normal clients send one datagram and wait for its response.
     sendLegitimateDatagram(client) {
         if (client.awaitingResponse) return;
 
@@ -206,13 +214,14 @@ export class LevelTwoSimulation extends TrafficSimulation {
     }
 
     sendFloodPacket(client) {
+        // The attacker keeps sending at the shared flood interval.
         this.sendDatagram(client, true);
         // The extra flood traffic still consumes capacity without adding a
         // second overlapping packet card to the network diagram.
         if (this.activeMitigationId === 'increase-bandwidth') this.sendDatagram(client, true, false);
     }
 
-    getFloodPacketType() {return 'UDP Datagram';}
+    getFloodPacketType() { return 'UDP Datagram'; }
 
     disruptClient(client) {
         if (!client || client.isAttackSource) return;
@@ -319,7 +328,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         };
     }
 
-    canApplyMitigation() {return this.attackClientSlot !== null;}
+    canApplyMitigation() { return this.attackClientSlot !== null; }
 
     packetSnapshotExtras(packet) {
         return {
@@ -331,6 +340,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         };
     }
 
+    // Updates the router and capacity for the selected defense.
     applyMitigationEffects(mitigationId) {
         this.effectiveCapacityKbps = mitigationId === 'increase-bandwidth' ? this.configuration.increasedCapacityKbps : this.configuration.capacityKbps;
 
@@ -379,6 +389,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         }
     }
 
+    // Calculates bandwidth from traffic seen during the current statistics window.
     getState() {
         this.pruneHistory();
 

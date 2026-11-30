@@ -1,3 +1,4 @@
+/* Shared colors, spacing, typography, and control defaults. */
 :root {
   color-scheme: dark;
   font-family:
@@ -80,6 +81,7 @@ h3 {
   margin-block: 0;
 }
 
+/* Buttons and links use the same interaction style across every page. */
 button,
 .button-link {
   min-height: 2.65rem;

@@ -73,6 +73,7 @@ export const levelOneInvestigationContent = Object.freeze({
   },
 });
 
+// Report choices explain why each possible attack does or does not match the evidence.
 export const levelOneReport = {
   missionId,
   correctChoiceId: 'syn-flood',
@@ -108,11 +109,12 @@ export const levelOneReport = {
   ],
 };
 
+// Mitigation feedback compares the three defenses after the attack is identified.
 export const levelOneMitigations = {
   missionId,
   correctChoiceId: 'enable-syn-cookies',
   instructions:
-    'Once the correct attack has been detected, the player will choose one of the following mitigation strategies. If correct, the network will go back to normal.',
+    'Please choose a mitigation technique to defend against the SYN flood',
   choices: [
     {
       id: 'enable-syn-cookies',

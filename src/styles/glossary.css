@@ -1,3 +1,4 @@
+/* Glossary terms stay inline with investigation and help text. */
 .glossary-term {
   display: inline;
   min-height: 0;
@@ -31,6 +32,7 @@
   outline-offset: 0.15rem;
 }
 
+/* Longer definitions open in one reusable dialog. */
 .glossary-popup {
   width: min(calc(100% - 2rem), 34rem);
   max-width: none;

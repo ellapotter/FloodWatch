@@ -90,6 +90,7 @@ export const levelTwoInvestigationContent = Object.freeze({
   },
 });
 
+// Report choices connect the observed UDP traffic to the correct attack.
 export const levelTwoReport = {
   missionId,
   correctChoiceId: 'udp-flood',
@@ -131,6 +132,7 @@ export const levelTwoReport = {
   ],
 };
 
+// Mitigation choices show why upstream filtering is the lasting defense.
 export const levelTwoMitigations = {
   missionId,
   correctChoiceId: 'apply-upstream-udp-filtering',

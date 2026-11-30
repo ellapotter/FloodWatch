@@ -78,6 +78,7 @@ export const levelFourInvestigationContent = Object.freeze({
   },
 });
 
+// Report feedback focuses on reflection, spoofing, and amplified responses.
 export const levelFourReport = {
   missionId,
   correctChoiceId: 'dns-amplification',
@@ -109,6 +110,7 @@ export const levelFourReport = {
   ],
 };
 
+// Mitigation feedback explains what filtering, DNSSEC, and added bandwidth change.
 export const levelFourMitigations = {
   missionId,
   correctChoiceId: 'apply-upstream-dns-filtering',

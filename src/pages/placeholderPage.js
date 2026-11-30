@@ -18,5 +18,6 @@ function createPlaceholder(title, message) {
 
 // Builds a placeholder page with the regular site navigation.
 export function renderPlaceholderPage(title, message) {
+  // Locked routes still use the same navigation as playable pages.
   return createPlaceholder(title, message);
 }

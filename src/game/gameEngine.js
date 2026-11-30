@@ -1,11 +1,7 @@
-/**
- * Provides the lifecycle shared by every mission simulation.
- * Protocol behavior lives in a level-specific driver so missions can use
- * different traffic models, network states, and mitigation actions.
- */
+// Provides the shared clock and mission helpers used by every level.
 import { createNetworkObserverPanel } from '../panels/networkObserverPanel.js';
 
-// Default timing shared by each level
+// Default timing used when a level does not provide its own value.
 export const networkSimulationTiming = Object.freeze({
   packetDuration: 4000, // How long a packet takes to travel from source to destination
   responseDelay: 750, // How long the server waits before answering a request
@@ -17,7 +13,7 @@ export const networkSimulationTiming = Object.freeze({
   clientDisruptionDuration: 12000, // How long a legitimate client waits for a response before leaving
 });
 
-//  Shared clock, event queue, rendering, and playback controls for level drivers.
+// Shared clock, event queue, rendering, and playback controls for level drivers.
 export class EventDrivenNetworkSimulation {
   constructor({
     configuration,
@@ -43,6 +39,7 @@ export class EventDrivenNetworkSimulation {
   }
 
   schedule(delay, type, data = {}) {
+    // Events stay ordered so each frame can process everything that is due.
     this.events.push({ at: this.simulationTime + delay, type, ...data });
     this.events.sort((first, second) => first.at - second.at);
   }
@@ -139,7 +136,7 @@ export function createNetworkSimulation(Driver, configuration, options) {
   });
 }
 
-// Lays out the basic 3 client and 1 server diagram shared by levels 1, 2 and 3
+// Lays out the three clients and server shared by Levels 1, 2, and 3.
 export function createClientServerDiagram(title) {
   return Object.freeze({
     heading: 'Network Observer',
@@ -177,7 +174,7 @@ export function getPacketFacts(packet) {
   ];
 }
 
-// Ensures clients or packets that are being investigated stay open even if they disappear from the simulation
+// Keeps an open investigation useful after its client or packet leaves the screen.
 export function resolveNetworkSelection(
   selection,
   state,
@@ -199,7 +196,7 @@ export function getCorrectChoice(configuration) {
   );
 }
 
-// Marks suspicious clients and attack packets to be highlighted if hints are on
+// Marks suspicious clients and attack packets when hints are on.
 export function createAttackHints({ packetType, counterKey, threshold }) {
   return {
     shouldHintClient(client) {
@@ -213,21 +210,21 @@ export function createAttackHints({ packetType, counterKey, threshold }) {
   };
 }
 
-// Builds the basic mission object shared by each level
+// Builds the mission definition consumed by the shared mission page.
 export function defineNetworkMission({
-  id,  // Unique mission ID
-  instructions, // Instructions shown in the mission panel
-  statistics, // Statistics shown in the network analytics
-  report, // Report attack options and feedback
-  mitigation, // Mitigation options and feedback
-  diagramTitle, // Title shown in the network observer diagram
-  createSimulation, // Function that creates the level for this mission
-  getInvestigation, // Function that returns the investigation context for this mission
-  hints, // Determines what objects are highlighted when hints are on
-  getRecoveryState, // Function that returns the state used to determine whether the network has recovered
-  statusIndicator, // Function that returns the status indicator for the network observer
-  completion, // Completion information shown after the mission is finished
-  clientStatusLabels, // Function that returns the status labels for clients in the network observer
+  id,
+  instructions,
+  statistics,
+  report,
+  mitigation,
+  diagramTitle,
+  createSimulation,
+  getInvestigation,
+  hints,
+  getRecoveryState,
+  statusIndicator,
+  completion,
+  clientStatusLabels,
   getServerState,
   getRouterState,
   getResolverState,
@@ -332,7 +329,7 @@ export function createNetworkMissionRuntime({
   };
 }
 
-// Shared choice-state behavior for attack reporting and mitigation selection
+// Shared choice state for attack reporting and mitigation selection.
 function createChoiceState(configuration) {
   let selectedChoiceId = null;
   let feedback = null;
@@ -404,7 +401,7 @@ export function createMitigationState(configuration) {
   };
 }
 
-// Checks whether the player has collected attack evidence needed to open the report panel.
+// Checks whether the player has enough required evidence to report the attack.
 export function canOpenReport(configuration, collectedEvidence) {
   const minimumEvidenceCount = configuration.minimumEvidenceCount ?? 0;
   if (collectedEvidence.length < minimumEvidenceCount) return false;
@@ -420,13 +417,13 @@ export function canOpenReport(configuration, collectedEvidence) {
     || qualifyingEvidenceIds.some((evidenceId) => collectedIds.has(evidenceId));
 }
 
-// Different stages the player can be in during simulation
+// Stages shared by each mission page.
 const validStages = new Set([
-  'observing', // The player is watching the network simulation without interacting
-  'investigating', // The player is investigating network object
-  'mitigating', // The player is applying a mitigation to the network
-  'network-recovery', // The player is waiting for the network to recover after a mitigation
-  'completed', // The player has completed the mission and is waiting for the next mission
+  'observing',
+  'investigating',
+  'mitigating',
+  'network-recovery',
+  'completed',
 ]);
 
 // Creates a small state controller for the stages shared by every mission.
@@ -454,7 +451,7 @@ export function createMissionState(initialStage = 'observing') {
   };
 }
 
-// Create the memory store used to track which evidence has been collected
+// Stores unique evidence collected during one mission attempt.
 export function createEvidenceStore(missionId) {
   const collectedEvidence = new Map();
 

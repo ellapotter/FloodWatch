@@ -1,3 +1,4 @@
+// Topics keep the final score grouped by the four completed missions.
 export const finalQuizTopics = Object.freeze([
   Object.freeze({ id: 'tcp-syn', label: 'TCP & SYN Flood' }),
   Object.freeze({ id: 'udp-bandwidth', label: 'UDP & Bandwidth Flood' }),
@@ -5,6 +6,7 @@ export const finalQuizTopics = Object.freeze([
   Object.freeze({ id: 'dns-amplification', label: 'DNS & Amplification' }),
 ]);
 
+// Creates one immutable question so attempts can safely shuffle their copies.
 function question(id, topicId, prompt, choices, correctChoiceId, explanation) {
   return Object.freeze({
     id,
@@ -89,6 +91,7 @@ export const finalQuizQuestions = Object.freeze([
 
 export const FINAL_QUIZ_PASSING_SCORE = 8;
 
+// Shuffles a copy without changing the stored question bank.
 export function shuffleItems(items, random = Math.random) {
   const shuffled = [...items];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
@@ -98,6 +101,7 @@ export function shuffleItems(items, random = Math.random) {
   return shuffled;
 }
 
+// Starts a new attempt with randomized questions and answer choices.
 export function createFinalQuizAttempt(random = Math.random) {
   return shuffleItems(finalQuizQuestions, random).map((item) => ({
     ...item,
@@ -105,6 +109,7 @@ export function createFinalQuizAttempt(random = Math.random) {
   }));
 }
 
+// Builds the total score, topic scores, and answer review shown at the end.
 export function scoreFinalQuiz(attempt, answers) {
   const answerMap = answers instanceof Map ? answers : new Map(Object.entries(answers ?? {}));
   const topicScores = Object.fromEntries(finalQuizTopics.map((topic) => [topic.id, 0]));

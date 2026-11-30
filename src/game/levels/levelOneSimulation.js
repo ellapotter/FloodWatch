@@ -2,7 +2,7 @@ import { TrafficSimulation } from '../trafficSimulation.js';
 
 /**
  * Runs the Level 1 TCP handshake, backlog, and SYN flood behavior.
- * Shared timing, packet motion, and mitigationlogic are in TrafficSimulation.
+ * Shared timing, packet motion, and mitigation logic are in TrafficSimulation.
  */
 export class LevelOneSimulation extends TrafficSimulation {
   // Restores TCP clients, the backlog, and the first connection attempts.

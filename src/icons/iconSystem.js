@@ -1,3 +1,4 @@
+// Keeps all Lucide icons in one registry so panels use consistent names and sizing.
 import {
   BookOpen,
   ChartNoAxesCombined,
@@ -87,6 +88,7 @@ export const evidenceIconMappings = Object.freeze({
   'established-connection-data': { category: 'packet', primary: 'package' },
 });
 
+// Maps common panel headings to their matching icons.
 export const panelIconMappings = Object.freeze({
   networkObserver: 'network',
   evidence: 'clipboard-list',
@@ -144,6 +146,7 @@ export function hasIcon(iconName) {
   return Boolean(iconNodes[iconName]);
 }
 
+// Creates an icon without exposing Lucide setup to each panel.
 export function createIcon(iconName, {
   size = 20,
   className = '',
@@ -158,6 +161,7 @@ export function createIcon(iconName, {
   });
 }
 
+// Adds an icon while keeping the heading's existing text.
 export function decorateHeading(heading, iconName, { size = 21 } = {}) {
   if (!heading || heading.querySelector(':scope > .app-icon')) return heading;
   heading.classList.add('heading-with-icon');

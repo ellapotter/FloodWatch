@@ -5,6 +5,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     return 'http-packet';
   }
 
+  // Restores clients, processing slots, the queue, and response statistics.
   resetBehavior() {
     this.activeClients = new Map();
     this.processingRequests = new Map();
@@ -96,6 +97,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     return paths[this.requestSequence % paths.length];
   }
 
+  // Creates the request record shared by the packet and processing queue.
   createRequest(client, path, isAttack, animate) {
     this.requestSequence += 1;
     return {
@@ -109,6 +111,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     };
   }
 
+  // Normal clients request one page and wait for the matching response.
   sendLegitimateRequest(client) {
     if (!client || client.isAttackSource || client.awaitingRequestId !== null) return;
     const request = this.createRequest(client, this.chooseNormalPath(), false, true);
@@ -118,6 +121,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     this.scheduleRequestTimeout(client, request);
   }
 
+  // Flood requests use the same HTTP path so they look like normal traffic.
   sendFloodPacket(client, packetType, { animate = true } = {}) {
     if (!client?.isAttackSource) return;
     this.attackRequestsGenerated += 1;
@@ -237,6 +241,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     if (packet.type === 'HTTP Response') this.receiveResponse(packet);
   }
 
+  // Accepts work into a processing slot, the waiting queue, or the dropped count.
   receiveRequest(request) {
     this.pruneStatistics();
     this.incomingHttpRequestsTotal += 1;
@@ -264,6 +269,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     return this.processingRequests.size + this.requestQueue.length;
   }
 
+  // Starts the shutdown timer while the application queue stays full.
   updateOverloadTimer() {
     if (this.serverShutdown) return;
     if (this.wafRateLimitingActive || this.getProcessingQueueLength() <= this.processingCapacity ) {
@@ -283,6 +289,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     });
   }
 
+  // Freezes application work until a mitigation restarts the server.
   triggerApplicationShutdown() {
     if (this.serverShutdown) return;
     this.serverShutdown = true;
@@ -312,6 +319,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     });
   }
 
+  // Moves queued requests into any open processing slots.
   fillProcessingSlots() {
     if (this.serverShutdown) return;
     while (this.processingRequests.size < this.processingCapacity&& this.requestQueue.length > 0) {
@@ -413,6 +421,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     return this.attackClientSlot !== null;
   }
 
+  // Applies WAF filtering, extra processing capacity, or a longer client timeout.
   applyMitigationEffects(mitigationId) {
     this.wafRateLimitingActive = mitigationId === 'apply-http-rate-limiting';
     this.processingCapacity = mitigationId === 'increase-processing-capacity'
@@ -456,6 +465,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     this.updateOverloadTimer();
   }
 
+  // Keeps legitimate queued work and removes attack work during WAF recovery.
   restoreApplicationWithWaf() {
     this.serverShutdown = false;
     this.recoveryComplete = false;

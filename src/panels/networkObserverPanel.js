@@ -3,6 +3,9 @@
  * connects its controls and investigable objects to the mission page.
  */
 import { createIcon, decorateHeading, panelIconMappings } from '../icons/iconSystem.js';
+import { createBandwidthMeterVisual } from './networkVisuals/bandwidthMeterVisual.js';
+import { createHostedWebpageVisual } from './networkVisuals/hostedWebpageVisual.js';
+import { createQueueVisual } from './networkVisuals/queueVisual.js';
 
 const defaultClientStatusLabels = Object.freeze({
   waiting: 'Waiting...',
@@ -279,100 +282,15 @@ export function createNetworkObserverPanel({
   let showHints = hintsEnabled;
   let latestSimulationState = null;
 
-  const hostedWebpage = diagram.hostedWebpage;
-  if (hostedWebpage) {
-    const centerX = hostedWebpage.x + hostedWebpage.width / 2;
-    hostedWebpageConnection.removeAttribute('hidden');
-    hostedWebpageConnection.innerHTML = `
-      <path d="M ${diagram.server.x} ${diagram.server.y - 55} L ${centerX} ${hostedWebpage.y + hostedWebpage.height}"></path>
-    `;
-    hostedWebpageGroup.removeAttribute('hidden');
-    hostedWebpageGroup.setAttribute('role', 'img');
-    hostedWebpageGroup.setAttribute(
-      'transform',
-      `translate(${hostedWebpage.x} ${hostedWebpage.y})`,
-    );
-    hostedWebpageGroup.innerHTML = `
-      <rect class="hosted-webpage__frame" width="${hostedWebpage.width}" height="${hostedWebpage.height}" rx="8"></rect>
-      <rect class="hosted-webpage__toolbar" x="1" y="1" width="${hostedWebpage.width - 2}" height="25" rx="7"></rect>
-      <circle class="hosted-webpage__control hosted-webpage__control--close" cx="12" cy="13" r="3"></circle>
-      <circle class="hosted-webpage__control hosted-webpage__control--minimize" cx="22" cy="13" r="3"></circle>
-      <circle class="hosted-webpage__control hosted-webpage__control--maximize" cx="32" cy="13" r="3"></circle>
-      <rect class="hosted-webpage__address-bar" x="42" y="6" width="${hostedWebpage.width - 50}" height="14" rx="5"></rect>
-      <text class="hosted-webpage__address" x="49" y="16"></text>
-      <g class="hosted-webpage__normal">
-        <path class="hosted-webpage__shield" d="M120 38l9 4v7c0 7-4 11-9 13-5-2-9-6-9-13v-7z"></path>
-        <text class="hosted-webpage__title" x="120" y="79" text-anchor="middle"></text>
-        <text class="hosted-webpage__subtitle" x="120" y="94" text-anchor="middle"></text>
-      </g>
-      <g class="hosted-webpage__error">
-        <text class="hosted-webpage__error-code" x="120" y="60" text-anchor="middle">503</text>
-        <text class="hosted-webpage__error-title" x="120" y="79" text-anchor="middle">Service Unavailable</text>
-        <text class="hosted-webpage__error-detail" x="120" y="95" text-anchor="middle">Application overloaded</text>
-      </g>
-    `;
-    hostedWebpageGroup.querySelector('.hosted-webpage__address').textContent =
-      hostedWebpage.address;
-    hostedWebpageGroup.querySelector('.hosted-webpage__title').textContent =
-      hostedWebpage.title;
-    hostedWebpageGroup.querySelector('.hosted-webpage__subtitle').textContent =
-      hostedWebpage.subtitle;
-  }
-
-  function renderHostedWebpage(state) {
-    if (!hostedWebpage) return;
-    const isUnavailable = hostedWebpage.isUnavailable(state);
-    hostedWebpageGroup.classList.toggle('is-unavailable', isUnavailable);
-    hostedWebpageConnection.classList.toggle('is-unavailable', isUnavailable);
-    hostedWebpageGroup.setAttribute(
-      'aria-label',
-      isUnavailable
-        ? `${hostedWebpage.address}, 503 Service Unavailable, application overloaded`
-        : `${hostedWebpage.address}, ${hostedWebpage.title}, website online`,
-    );
-  }
-
-  const bandwidthMeter = diagram.bandwidthMeter;
-  if (bandwidthMeter) {
-    const meterWidth = bandwidthMeter.width ?? 210;
-    const trackWidth = meterWidth - 20;
-    bandwidthMeterGroup.removeAttribute('hidden');
-    bandwidthMeterGroup.setAttribute(
-      'transform',
-      `translate(${bandwidthMeter.x} ${bandwidthMeter.y})`,
-    );
-    bandwidthMeterGroup.innerHTML = `
-      <rect class="network-bandwidth-meter__panel" width="${meterWidth}" height="66" rx="8"></rect>
-      <text class="network-bandwidth-meter__title" x="10" y="17"></text>
-      <text class="network-bandwidth-meter__status" x="${meterWidth - 10}" y="17" text-anchor="end"></text>
-      <text class="network-bandwidth-meter__value" x="10" y="37"></text>
-      <rect class="network-bandwidth-meter__track" x="10" y="48" width="${trackWidth}" height="8" rx="4"></rect>
-      <rect class="network-bandwidth-meter__fill" x="10" y="48" width="0" height="8" rx="4"></rect>
-    `;
-    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__title').textContent =
-      bandwidthMeter.label;
-  }
-
-  function renderBandwidthMeter(state) {
-    if (!bandwidthMeter) return;
-    const meterWidth = bandwidthMeter.width ?? 210;
-    const capacity = Math.min(100, Math.max(0, bandwidthMeter.capacity(state)));
-    const formattedValue = bandwidthMeter.format(state);
-    const status = bandwidthMeter.status(state);
-    bandwidthMeterGroup.dataset.tone = status.tone;
-    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__value').textContent =
-      formattedValue;
-    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__status').textContent =
-      status.label;
-    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__fill').setAttribute(
-      'width',
-      String(((meterWidth - 20) * capacity) / 100),
-    );
-    bandwidthMeterGroup.setAttribute(
-      'aria-label',
-      `${bandwidthMeter.label}, ${formattedValue}, ${status.label}`,
-    );
-  }
+  const renderHostedWebpage = createHostedWebpageVisual({
+    diagram,
+    webpageGroup: hostedWebpageGroup,
+    connectionGroup: hostedWebpageConnection,
+  });
+  const renderBandwidthMeter = createBandwidthMeterVisual({
+    diagram,
+    meterGroup: bandwidthMeterGroup,
+  });
 
   if (diagram.connections) {
     diagram.connections.forEach(({ sourceId, destinationId }) => {
@@ -705,111 +623,12 @@ export function createNetworkObserverPanel({
   devicesGroup.append(serverDevice);
   const serverStatus = serverDevice.querySelector('.network-device__status');
 
-  const backlogConfig = diagram.pendingConnectionBacklog ?? null;
   const backlogGroup = section.querySelector('.tcp-backlog');
-  const backlogSlotElements = [];
-
-  function buildPendingBacklog(slotCount) {
-    if (!backlogConfig) return;
-    const columns = Math.min(backlogConfig.maxColumns ?? 5, slotCount);
-    const rows = Math.max(1, Math.ceil(slotCount / columns));
-    const padding = 8;
-    const headerHeight = 27;
-    const gap = 5;
-    const slotHeight = 30;
-    const slotWidth = (
-      backlogConfig.width - padding * 2 - gap * (columns - 1)
-    ) / columns;
-    const panelHeight = headerHeight + rows * slotHeight + (rows - 1) * gap + padding;
-    backlogGroup.innerHTML = `
-      <rect class="tcp-backlog__panel" width="${backlogConfig.width}" height="${panelHeight}" rx="8"></rect>
-      <text class="tcp-backlog__title" x="${padding}" y="17"></text>
-      <text class="tcp-backlog__count" x="${backlogConfig.width - padding}" y="17" text-anchor="end"></text>
-      <g class="tcp-backlog__slots"></g>
-    `;
-    backlogGroup.querySelector('.tcp-backlog__title').textContent =
-      backlogConfig.title ?? 'Pending TCP Connections';
-    backlogSlotElements.length = 0;
-    const slots = backlogGroup.querySelector('.tcp-backlog__slots');
-    for (let index = 0; index < slotCount; index += 1) {
-      const column = index % columns;
-      const row = Math.floor(index / columns);
-      const slot = document.createElementNS(svgNamespace, 'g');
-      slot.classList.add('tcp-backlog__slot');
-      slot.setAttribute(
-        'transform',
-        `translate(${padding + column * (slotWidth + gap)} ${headerHeight + row * (slotHeight + gap)})`,
-      );
-      slot.innerHTML = `
-        <rect width="${slotWidth}" height="${slotHeight}" rx="5"></rect>
-        <g class="tcp-backlog__clock" transform="translate(${slotWidth / 2} ${slotHeight / 2})" aria-hidden="true">
-          <circle r="6"></circle>
-          <path d="M0-3V0L3 2"></path>
-        </g>
-        <text x="${slotWidth / 2}" y="${slotHeight / 2 + 3}" text-anchor="middle"></text>
-      `;
-      slots.append(slot);
-      backlogSlotElements.push({
-        slot,
-        label: slot.querySelector('text'),
-        clock: slot.querySelector('.tcp-backlog__clock'),
-      });
-    }
-    backlogGroup.dataset.slotCount = String(slotCount);
-  }
-
-  function renderPendingBacklog(state) {
-    if (!backlogConfig) return;
-    const entries = backlogConfig.getEntries?.(state)
-      ?? state.displayedPendingConnections
-      ?? state.pendingConnections
-      ?? [];
-    const capacity = backlogConfig.getCapacity?.(state)
-      ?? state.backlogCapacity
-      ?? backlogConfig.capacity;
-    const slotCount = Math.max(capacity, entries.length);
-    if (Number(backlogGroup.dataset.slotCount) !== slotCount) {
-      buildPendingBacklog(slotCount);
-    }
-    backlogGroup.classList.toggle(
-      'is-under-pressure',
-      entries.length >= Math.ceil(capacity * 0.6),
-    );
-    backlogGroup.querySelector('.tcp-backlog__count').textContent =
-      `${entries.length} / ${capacity}`;
-    backlogGroup.setAttribute(
-      'aria-label',
-      `Investigate ${backlogConfig.title ?? 'pending TCP connections'}, ${entries.length} of ${capacity} slots filled`,
-    );
-    backlogSlotElements.forEach(({ slot, label, clock }, index) => {
-      const entry = entries[index];
-      slot.classList.toggle('is-occupied', Boolean(entry));
-      slot.classList.toggle('is-attack', entry?.isAttack === true);
-      label.textContent = entry?.clientLabel ?? '';
-      clock.setAttribute('visibility', entry ? 'hidden' : 'visible');
-    });
-  }
-
-  if (backlogConfig) {
-    backlogGroup.removeAttribute('hidden');
-    backlogGroup.setAttribute(
-      'transform',
-      `translate(${backlogConfig.x} ${backlogConfig.y})`,
-    );
-    renderPendingBacklog({
-      pendingConnections: [],
-      backlogCapacity: backlogConfig.capacity,
-    });
-    backlogGroup.investigationContext = {
-      kind: backlogConfig.investigationKind ?? 'backlog',
-      objectId: backlogConfig.objectId ?? 'tcp-backlog',
-    };
-    makeInvestigable(
-      backlogGroup,
-      'tcp-backlog',
-      backlogConfig.title ?? 'pending TCP connections',
-    );
-  }
+  const renderPendingBacklog = createQueueVisual({
+    diagram,
+    queueGroup: backlogGroup,
+    makeInvestigable,
+  });
 
   function renderServer(state) {
     const presentation = getServerState(state);

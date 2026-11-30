@@ -1,8 +1,4 @@
-/**
- * Shared traffic class for mission simulations.
- * Levels will need to implement their own packet generation, packet handling, and mitigation effects.
- * This class will handle scheduling, packet motion, attack-source selection, and playback.
- */
+// Shares playback, packet movement, client replacement, and attack scheduling across levels.
 import { EventDrivenNetworkSimulation } from './gameEngine.js';
 
 export class TrafficSimulation extends EventDrivenNetworkSimulation {
@@ -21,7 +17,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
     this.reset(false);
   }
 
-  // Returns the packet type, levels will have to override this to return specific packet type
+  // Levels override this with their packet ID prefix.
   getPacketIdPrefix() {
     return 'packet';
   }
@@ -33,6 +29,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
   }
 
   reset(shouldPlay = true) {
+    // Clears shared state before the level restores its protocol-specific state.
     cancelAnimationFrame(this.animationFrameId);
     this.animationFrameId = null;
     this.events = [];
@@ -57,7 +54,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
     if (shouldPlay) this.play();
   }
 
-  // Used to reset any level specific state
+  // Levels restore their own clients, counters, and resources here.
   resetBehavior() {}
 
   // Runs one animation frame: events, one packet-arrival pass, then phase updates.
@@ -90,7 +87,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
 
   updateSimulationPhase() {}
 
-  // Applies mitigation choice
+  // Runs a level's mitigation only after the attack can be defended.
   performAction(actionId) {
     const action = this.getMitigationActions()[actionId];
     if (typeof action !== 'function' || !this.canApplyMitigation(actionId)) return false;
@@ -101,12 +98,12 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
     return true;
   }
 
-  // Level specific mitigation behavior
+  // Levels provide their available mitigation actions.
   getMitigationActions() {
     return {};
   }
 
-  // Reports whether the simulation is in correct stage to mitigate
+  // Levels decide when mitigation is available.
   canApplyMitigation() {
     return false;
   }
@@ -152,7 +149,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
 
   onClientRemoved() {}
 
-  // Chooses client slot to be the attacker
+  // Chooses which client slot will eventually contain the attacker.
   selectAttackSlot(optionCount = this.clientSlots.length) {
     if (this.attackClientSlot === null) {
       this.attackClientSlot = Math.floor(this.random() * optionCount);
@@ -232,7 +229,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
     throw new TypeError('TrafficSimulation levels must implement sendFloodPacket().');
   }
 
-  // Spawns a new packet
+  // Stores a packet so the shared clock can animate it to its destination.
   spawnPacket(type, source, destination, metadata = {}) {
     this.packetSequence += 1;
     const packet = {

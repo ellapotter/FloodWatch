@@ -20,9 +20,9 @@ export const levelThreeSimulation = Object.freeze({
   maxConcurrentRequests: 1,
   increasedConcurrentRequests: 2,
   processingDuration: 1000,
-  maxQueuedRequests: 5,
+  maxQueuedRequests: 5, // Small enough for the queue filling up to stay visible.
   increasedQueuedRequests: 10,
-  overloadShutdownDelay: 3000,
+  overloadShutdownDelay: 3000, // Gives players time to see the full queue before shutdown.
   normalRequestInterval: 750,
   requestsPerClient: 3,
   replacementDelay: 1000,
@@ -42,6 +42,7 @@ export function createLevelThreeNetworkSimulation(options) {
 }
 
 export function createLevelThreeDiagram(title) {
+  // Level 3 adds the hosted website and the visible application queue.
   const diagram = createClientServerDiagram(title);
   return Object.freeze({
     ...diagram,
@@ -80,6 +81,7 @@ export const shouldHintLevelThreeClient = levelThreeHints.shouldHintClient;
 export const shouldHintLevelThreePacket = levelThreeHints.shouldHintPacket;
 
 export function getLevelThreeInvestigation(selection, state) {
+  // Queue pressure changes the explanation shown for the web server.
   if (!selection) return null;
   if (selection.kind === 'server') {
     const definition = state?.serverProcessingQueue > 0 ? content.delayedRequests : content.server;
@@ -118,6 +120,7 @@ export function getLevelThreeInvestigation(selection, state) {
 }
 
 export function getLevelThreeServerState(state) {
+  // The server card and website preview follow the same application state.
   const processingPressure = state.serverProcessingQueue >= 3;
   let statusLabel = 'Application Online';
   if (state.wafRateLimitingActive) {

@@ -64,6 +64,7 @@ export const levelThreeInvestigationContent = Object.freeze({
   },
 });
 
+// Report feedback separates an application flood from transport and bandwidth attacks.
 export const levelThreeReport = {
   missionId,
   correctChoiceId: 'http-flood',
@@ -104,6 +105,7 @@ export const levelThreeReport = {
   ],
 };
 
+// Mitigation feedback compares capacity and timeout changes with WAF rate limiting.
 export const levelThreeMitigations = {
   missionId,
   correctChoiceId: 'apply-http-rate-limiting',

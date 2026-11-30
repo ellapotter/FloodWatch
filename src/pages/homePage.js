@@ -12,6 +12,7 @@ import {
   gameFlowIconMappings,
 } from '../icons/iconSystem.js';
 
+// Summarizes the shared mission loop beside the mission cards.
 const gameSteps = [
   ['Observe', 'Watch how the network behaves.'],
   ['Investigate', 'Examine network devices and packets to collect evidence.'],

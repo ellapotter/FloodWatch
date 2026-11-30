@@ -1,4 +1,4 @@
-
+// Creates the attack report and its retryable feedback dialog.
 import { createReportState } from '../game/gameEngine.js';
 import { createEvidenceList } from './investigationPanel.js';
 import { renderChoiceCards, shuffleChoices } from './choiceCards.js';
@@ -35,6 +35,7 @@ export function createReportAttackPanel({
   });
 
   function showFeedback(result) {
+    // Correct feedback advances to mitigation; incorrect feedback returns to the choices.
     activeFeedback = result;
     feedbackDialog.classList.toggle('is-correct', result.isCorrect);
     feedbackDialog.classList.toggle('is-incorrect', !result.isCorrect);
@@ -61,6 +62,7 @@ export function createReportAttackPanel({
   }
 
   function render(evidenceItems = []) {
+    // Choice order is randomized each time the report opens.
     const state = reportState.getState();
     section.innerHTML = `
       <div class="section-heading">

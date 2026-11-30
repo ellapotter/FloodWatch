@@ -3,6 +3,7 @@ import { TrafficSimulation } from '../trafficSimulation.js';
 export class LevelFourSimulation extends TrafficSimulation {
   getPacketIdPrefix() { return 'dns-packet'; }
 
+  // Restores DNS traffic, inbound bandwidth history, and mitigation state.
   resetBehavior() {
     this.activeClients = new Map();
     this.resolvers = this.configuration.resolvers;
@@ -38,7 +39,7 @@ export class LevelFourSimulation extends TrafficSimulation {
       label: `Client ${number}`,
       slotIndex,
       isAttackSource,
-      behavior: isAttackSource ? 'normal' : 'normal',
+      behavior: 'normal',
       awaitingExchangeId: null,
       disruptedUntil: 0,
       completedExchanges: 0,
@@ -73,6 +74,7 @@ export class LevelFourSimulation extends TrafficSimulation {
     }));
   }
 
+  // Starts a normal DNS lookup before the client contacts the web server.
   beginLookup(client) {
     if (!client || client.isAttackSource || client.awaitingExchangeId !== null) return;
     const resolver = this.resolvers[(client.slotIndex + client.completedExchanges) % this.resolvers.length];
@@ -104,6 +106,7 @@ export class LevelFourSimulation extends TrafficSimulation {
     });
   }
 
+  // Sends spoofed queries to every resolver using the server's source IP.
   sendFloodPacket(client) {
     const attackCycleId = `dns-attack-cycle-${++this.exchangeSequence}`;
     this.resolvers.forEach((resolver, resolverIndex) => {
@@ -154,6 +157,7 @@ export class LevelFourSimulation extends TrafficSimulation {
     }
   }
 
+  // One spoofed query schedules several spaced-out responses for amplification.
   handlePacketArrival(packet) {
     if (packet.filteredAtUpstream || packet.droppedByCapacity) return;
     if (packet.type === 'DNS Query') {
@@ -182,6 +186,7 @@ export class LevelFourSimulation extends TrafficSimulation {
     }
   }
 
+  // Sends normal replies to clients and reflected replies toward the server.
   generateDnsResponse(query, responseIndex = 0) {
     const resolver = this.resolvers.find((item) => item.id === query.resolverId);
     if (!resolver) return;
@@ -305,6 +310,7 @@ export class LevelFourSimulation extends TrafficSimulation {
       * (this.configuration.statisticsWindow / 1000);
   }
 
+  // Counts all inbound traffic and drops packets once the link is full.
   admitInbound(bytes, isReflected) {
     this.pruneHistory();
     this.incomingHistory.push({ at: this.simulationTime, bytes, isReflected });
@@ -337,6 +343,7 @@ export class LevelFourSimulation extends TrafficSimulation {
 
   canApplyMitigation() { return this.attackClientSlot !== null; }
 
+  // Filtering blocks reflected traffic, while the other choices only change visuals or capacity.
   applyMitigationEffects(mitigationId) {
     this.upstreamFilteringActive = mitigationId === 'apply-upstream-dns-filtering';
     this.dnssecEnabled = mitigationId === 'enable-dnssec';
@@ -397,6 +404,7 @@ export class LevelFourSimulation extends TrafficSimulation {
 
   getState() {
     this.pruneHistory();
+    // Bandwidth uses the same rolling window as the packet-loss display.
     const windowSeconds = this.configuration.statisticsWindow / 1000;
     const offeredBytes = this.incomingHistory.reduce((total, entry) => total + entry.bytes, 0);
     const bandwidthKbps = offeredBytes * 8 / windowSeconds / 1000;

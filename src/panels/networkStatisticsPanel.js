@@ -18,6 +18,7 @@ export function createNetworkStatisticsPanel(statistics) {
   decorateHeading(section.querySelector('#statistics-title'), panelIconMappings.statistics);
 
   const list = section.querySelector('.statistics-list');
+  // Each mission supplies its own values, status labels, and optional capacity bars.
   statistics.forEach(({ key, label, primary = false, capacity = null }) => {
     const row = document.createElement('div');
     row.className = primary ? 'statistics-row is-primary' : 'statistics-row';
