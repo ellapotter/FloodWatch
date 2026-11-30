@@ -59,13 +59,13 @@ function createMissionTemplate(instructions) {
       <p></p>
     </section>
 
+    <div class="mitigation-panel-container" hidden></div>
     <div class="mission-workspace">
       <div class="mission-workspace__observer"></div>
       <aside class="mission-workspace__sidebar" aria-label="Mission information"></aside>
       <aside class="mitigation-status-slot" aria-label="Attack and mitigation information" hidden></aside>
     </div>
     <div class="report-panel-container"></div>
-    <div class="mitigation-panel-container" hidden></div>
     <div class="mission-completion-container"></div>
   `;
 

@@ -670,7 +670,12 @@
 }
 
 .mission-layout.is-mitigating .mission-workspace {
-  grid-template-columns: minmax(0, 3fr) minmax(14rem, 1fr) minmax(18rem, 1.2fr);
+  grid-template-areas:
+    "observer sidebar"
+    "observer status";
+  grid-template-columns: minmax(0, 2.25fr) minmax(20rem, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
 }
 
 .mission-layout.is-mitigating .network-observer {
@@ -699,19 +704,28 @@
 }
 
 .mission-layout.is-mitigating .mission-workspace__observer {
+  grid-area: observer;
   height: 100%;
   align-content: stretch;
   grid-template-rows: minmax(0, 1fr);
 }
 
 .mission-layout.is-mitigating .mission-workspace__sidebar {
+  grid-area: sidebar;
   display: grid;
-  align-content: start;
-  gap: 1.25rem;
+  height: 100%;
+  align-content: stretch;
 }
 
+.mission-layout.is-mitigating .mission-workspace__sidebar > .panel,
 .mission-layout.is-mitigating .mitigation-status {
   height: 100%;
+}
+
+.mission-layout.is-mitigating .mitigation-status-slot {
+  display: grid;
+  grid-area: status;
+  min-width: 0;
 }
 
 .mission-layout.is-mitigating .network-diagram {
@@ -1820,28 +1834,59 @@
   margin-top: 1rem;
 }
 
+.mitigation-panel {
+  padding-block: var(--space-4);
+}
+
 .mitigation-panel > .section-heading {
   align-items: flex-start;
+}
+
+.mitigation-panel > .section-heading h2 {
+  margin-bottom: var(--space-2);
+  font-size: 1.4rem;
 }
 
 .mitigation-panel > .section-heading p {
   max-width: 50rem;
   color: var(--muted);
-  line-height: 1.6;
+  font-size: 0.95rem;
+  line-height: 1.4;
 }
 
 .mitigation-form fieldset {
-  margin-top: 1.5rem;
+  margin-top: var(--space-3);
+  padding: var(--space-2) 0 0;
+}
+
+.mitigation-form legend {
+  padding: 0;
+  font-size: 0.9rem;
 }
 
 .mitigation-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  align-items: stretch;
+  gap: var(--space-3);
 }
 
 .mitigation-choice {
-  min-height: 8rem;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  min-height: 0;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  line-height: 1.35;
+}
+
+.mitigation-choice p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.mitigation-panel .apply-mitigation {
+  margin-top: var(--space-3);
 }
 
 .mitigation-status p {
@@ -2604,6 +2649,15 @@
   }
 
   .mission-layout.is-mitigating .mission-workspace {
+    grid-template-areas:
+      "observer"
+      "sidebar"
+      "status";
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .mission-layout.is-mitigating .mission-workspace__sidebar {
     grid-template-columns: 1fr;
   }
 }

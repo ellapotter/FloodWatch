@@ -244,7 +244,7 @@ export const levelFourMission = defineNetworkMission({
     communicating: 'Communicating',
     waiting: 'Waiting',
     disrupted: 'Waiting',
-    hinted: 'Communicating',
+    hinted: 'Review activity',
     connected: 'Communicating',
     default: 'Communicating',
   },

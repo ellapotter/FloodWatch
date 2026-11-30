@@ -66,7 +66,6 @@ FloodWatch/
 │   ├── pages/            # Route-level page assembly and mission coordination
 │   ├── styles/           # Global, layout, and glossary styles
 │   └── main.js           # Application entry point and hash router
-├── test/                 # Automated engine, gameplay, settings, and glossary tests
 ├── index.html            # Browser entry document
 └── package.json          # Scripts and development dependencies
 ```
