@@ -18,6 +18,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         this.completedExchanges = 0;
         this.filteredAttackPackets = 0;
         this.blockedUdpPackets = 0;
+        this.routerUnresponsive = false;
         this.serverShutdown = false;
         this.blockedIndicatorUntil = 0;
         this.filteredIndicatorUntil = 0;
@@ -83,6 +84,31 @@ export class LevelTwoSimulation extends TrafficSimulation {
 
     getWindowCapacityBytes() { return (((this.effectiveCapacityKbps * 1000) / 8) *(this.configuration.statisticsWindow / 1000));}
 
+    stopPacketsWaitingAtRouter(reason = 'capacity') {
+        const router = this.routers[0];
+        if (!router) return;
+        this.activePackets.forEach((packet) => {
+            if (packet.type !== 'UDP Datagram'
+                || packet.destination.id !== this.server.id
+                || packet.droppedByCapacity
+                || packet.blockedByPolicy
+                || packet.filteredAtSource) return;
+            const sourceToRouter = Math.hypot(
+                router.x - packet.source.x,
+                router.y - packet.source.y,
+            );
+            const routerToServer = Math.hypot(
+                this.server.x - router.x,
+                this.server.y - router.y,
+            );
+            const routerProgress = sourceToRouter / (sourceToRouter + routerToServer || 1);
+            const packetProgress = (this.simulationTime - packet.startedAt) / packet.duration;
+            if (packetProgress >= routerProgress) return;
+            if (reason === 'policy') packet.blockedByPolicy = true;
+            else packet.droppedByCapacity = true;
+        });
+    }
+
     admitDatagram(client, isAttack) {
         const mitigation = this.activeMitigationId;
 
@@ -108,7 +134,7 @@ export class LevelTwoSimulation extends TrafficSimulation {
         this.incomingUdpPacketsTotal += 1;
         this.incomingHistory.push({ at: this.simulationTime, bytes });
 
-        if (this.serverShutdown) {
+        if (this.routerUnresponsive) {
             this.droppedPackets += 1;
             this.dropHistory.push(this.simulationTime);
             return 'dropped';
@@ -120,9 +146,10 @@ export class LevelTwoSimulation extends TrafficSimulation {
             this.droppedPackets += 1;
             this.dropHistory.push(this.simulationTime);
 
-            if (!this.serverShutdown) {
-                this.serverShutdown = true;
-                this.simulationPhase = 'server-unresponsive';
+            if (!this.routerUnresponsive) {
+                this.routerUnresponsive = true;
+                this.stopPacketsWaitingAtRouter();
+                this.simulationPhase = 'router-unresponsive';
             }
             return 'dropped';
         }
@@ -298,6 +325,9 @@ export class LevelTwoSimulation extends TrafficSimulation {
         return {
             willBeBlocked: packet.blockedByPolicy === true,
             willBeFiltered: packet.filteredAtSource === true,
+            willBeDropped: packet.droppedByCapacity === true,
+            stopsAtRouter: packet.droppedByCapacity === true,
+            stopsBeforeRouter: packet.blockedByPolicy === true,
         };
     }
 
@@ -309,13 +339,14 @@ export class LevelTwoSimulation extends TrafficSimulation {
         this.recoveryComplete = false;
 
         if (mitigationId === 'apply-upstream-udp-filtering') {
-            this.serverShutdown = false;
+            this.routerUnresponsive = false;
             this.simulationPhase = 'network-recovery';
         } else if (mitigationId === 'block-udp') {
-            this.serverShutdown = true;
+            this.routerUnresponsive = true;
+            this.stopPacketsWaitingAtRouter('policy');
             this.simulationPhase = 'mitigation-ineffective';
         } else if (mitigationId === 'increase-bandwidth') {
-            this.serverShutdown = false;
+            this.routerUnresponsive = false;
             this.simulationPhase = 'mitigation-ineffective';
         }
     }
@@ -337,8 +368,8 @@ export class LevelTwoSimulation extends TrafficSimulation {
             this.simulationPhase = 'mitigation-ineffective';
             return;
         }
-        if (this.serverShutdown) {
-            this.simulationPhase = 'server-unresponsive';
+        if (this.routerUnresponsive) {
+            this.simulationPhase = 'router-unresponsive';
             return;
         }
         if (this.dropHistory.length > 0) {
@@ -394,7 +425,8 @@ export class LevelTwoSimulation extends TrafficSimulation {
 
             recoveryComplete: this.recoveryComplete,
             activeMitigationId: this.activeMitigationId,
-            serverShutdown: this.serverShutdown,
+            serverShutdown: false,
+            routerUnresponsive: this.routerUnresponsive,
 
             blockedIndicatorActive: this.simulationTime < this.blockedIndicatorUntil,
             filteredIndicatorActive: this.simulationTime < this.filteredIndicatorUntil,

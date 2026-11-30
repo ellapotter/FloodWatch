@@ -1,11 +1,14 @@
 .glossary-term {
   display: inline;
+  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-decoration-thickness: 0.1em;
@@ -17,6 +20,10 @@
 .glossary-term:focus-visible {
   background: transparent;
   color: var(--accent-bright);
+}
+
+.glossary-term:active {
+  transform: none;
 }
 
 .glossary-term:focus-visible {

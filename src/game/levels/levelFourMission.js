@@ -44,14 +44,21 @@ export const levelFourSimulation = Object.freeze({
   webResponseSizeBytes: 500,
   dnsRecords: Object.freeze([
     Object.freeze({ domain: 'floodwatch.com', ipAddress: '192.0.2.10' }),
-    Object.freeze({ domain: 'google.com', ipAddress: '192.0.2.25' }),
-    Object.freeze({ domain: 'facebook.com', ipAddress: '198.51.100.40' }),
-    Object.freeze({ domain: 'amazon.com', ipAddress: '198.51.100.75' }),
-    Object.freeze({ domain: 'wikipedia.org', ipAddress: '203.0.113.90' }),
   ]),
-  attackDomain: 'large-records.example',
+  attackDomain: 'floodwatch.com',
   victimIpAddress: '203.0.113.10',
 });
+
+export function formatLevelFourBandwidth(state) {
+  return `${(state?.bandwidthPercent ?? 0).toFixed(0)}% of ${state?.networkCapacityKbps ?? levelFourSimulation.capacityKbps} kbps`;
+}
+
+export function getLevelFourBandwidthStatus(state) {
+  if (state.upstreamFilteringActive) return { label: 'Filtered', tone: 'success' };
+  if (state.congestionActive) return { label: 'Packet Loss', tone: 'warning' };
+  if (state.highUtilizationActive) return { label: 'High Traffic', tone: 'warning' };
+  return { label: 'Normal', tone: 'neutral' };
+}
 
 export function createLevelFourDiagram(title) {
   const clients = [
@@ -83,6 +90,15 @@ export function createLevelFourDiagram(title) {
     resolvers,
     server,
     connections,
+    bandwidthMeter: Object.freeze({
+      x: 825,
+      y: 280,
+      width: 210,
+      label: 'Network Bandwidth',
+      format: formatLevelFourBandwidth,
+      capacity: (state) => state.bandwidthPercent,
+      status: getLevelFourBandwidthStatus,
+    }),
   });
 }
 
@@ -135,6 +151,10 @@ export function getLevelFourInvestigation(selection, state) {
       return null;
     }
     const dynamicFacts = getPacketFacts(packet);
+    if (packet.type === 'DNS Query' && packet.spoofedSource) {
+      const sourceFact = dynamicFacts.find(([label]) => label === 'Source');
+      if (sourceFact) sourceFact[1] = 'Web Server';
+    }
     if (packet.type === 'DNS Query' && packet.domain) {
       dynamicFacts.push(['Domain', packet.domain]);
     }
@@ -142,7 +162,6 @@ export function getLevelFourInvestigation(selection, state) {
       dynamicFacts.push(['Domain', packet.resolvedIpAddress]);
     }
     if (packet.sourceIpAddress) dynamicFacts.push(['Source IP field', packet.sourceIpAddress]);
-    if (packet.spoofedSource) dynamicFacts.push(['Source address spoofed', 'Yes']);
     return createInvestigationContext(definition, { objectId: packet.id, dynamicFacts });
   }
   return null;
@@ -186,14 +205,12 @@ export const levelFourMission = defineNetworkMission({
       key: 'bandwidthPercent',
       label: 'Bandwidth Demand',
       primary: true,
-      format: (value = 0, state) => `${value.toFixed(0)}% of ${state.networkCapacityKbps} kbps`,
+      format: (value = 0, state) => formatLevelFourBandwidth({
+        ...state,
+        bandwidthPercent: value,
+      }),
       capacity: (state) => state.bandwidthPercent,
-      status(state) {
-        if (state.upstreamFilteringActive) return { label: 'Filtered', tone: 'success' };
-        if (state.congestionActive) return { label: 'Packet Loss', tone: 'warning' };
-        if (state.highUtilizationActive) return { label: 'High Traffic', tone: 'warning' };
-        return { label: 'Normal', tone: 'neutral' };
-      },
+      status: getLevelFourBandwidthStatus,
     },
     { key: 'dnsQueries', label: 'DNS Queries' },
     { key: 'dnsResponses', label: 'DNS Responses' },
@@ -221,8 +238,11 @@ export const levelFourMission = defineNetworkMission({
   },
   clientStatusLabels: {
     communicating: 'Communicating',
-    waiting: 'Waiting for Response',
-    disrupted: 'Communication Disrupted',
+    waiting: 'Waiting',
+    disrupted: 'Waiting',
+    hinted: 'Communicating',
+    connected: 'Communicating',
+    default: 'Communicating',
   },
   getServerState: getLevelFourServerState,
   getResolverState: getLevelFourResolverState,

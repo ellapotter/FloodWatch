@@ -101,6 +101,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
     return {
       id: `http-request-${this.requestSequence}`,
       clientId: client.id,
+      clientLabel: client.label,
       path,
       isAttack,
       sentAt: this.simulationTime,
@@ -514,6 +515,15 @@ export class LevelThreeSimulation extends TrafficSimulation {
       Math.max(this.simulationTime, 1),
     );
     const windowSeconds = observedMilliseconds / 1000;
+    const displayedProcessingQueue = [
+      ...this.processingRequests.values(),
+      ...this.requestQueue,
+    ].map((request) => ({
+      id: request.id,
+      clientId: request.clientId,
+      clientLabel: request.clientLabel,
+      isAttack: request.isAttack,
+    }));
     return {
       isPlaying: this.isPlaying,
       simulationPhase: this.simulationPhase,
@@ -526,6 +536,7 @@ export class LevelThreeSimulation extends TrafficSimulation {
       incomingHttpRequestsPerSecond: this.incomingRequestHistory.length / windowSeconds,
       averageResponseTime,
       serverProcessingQueue: this.getProcessingQueueLength(),
+      displayedProcessingQueue,
       activeProcessingRequests: this.processingRequests.size,
       processingCapacity: this.processingCapacity,
       processingQueueCapacity: this.processingQueueCapacity,

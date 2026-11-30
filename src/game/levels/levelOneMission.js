@@ -5,6 +5,7 @@
  */
 import {
   createAttackHints,
+  createClientServerDiagram,
   createInvestigationContext,
   createNetworkSimulation,
   defineNetworkMission,
@@ -33,6 +34,20 @@ export const levelOneSimulation = Object.freeze({
 
 // Creates the shared controller with Level 1's TCP simulation driver.
 export function createLevelOneNetworkSimulation(options) {return createNetworkSimulation(LevelOneSimulation, levelOneSimulation, options);}
+
+export function createLevelOneDiagram(title) {
+  const diagram = createClientServerDiagram(title);
+  return Object.freeze({
+    ...diagram,
+    pendingConnectionBacklog: Object.freeze({
+      x: 650,
+      y: 278,
+      width: 240,
+      capacity: levelOneSimulation.backlogCapacity,
+      maxColumns: 5,
+    }),
+  });
+}
 
 const levelOneHints = createAttackHints({
   packetType: 'SYN',
@@ -84,7 +99,7 @@ export function getLevelOneInvestigation(selection, state) {
 export const resolveLevelOneSelection = resolveNetworkSelection;
 
 // Returns the current state of the server
-function getLevelOneServerState(state) {
+export function getLevelOneServerState(state) {
   const underPressure = Number.isFinite(state.pendingHalfOpenConnections) && state.pendingHalfOpenConnections >= Math.ceil(state.backlogCapacity * 0.6);
   const recoveryActive = Boolean(state.synCookieProtectionActive) && !state.recoveryComplete;
   const backlogIncreased = state.activeMitigationId === 'increase-tcp-backlog';
@@ -92,7 +107,7 @@ function getLevelOneServerState(state) {
   let statusLabel = 'Online';
   if (trafficBlocked) statusLabel = 'TCP Traffic Blocked';
   else if (state.synCookieProtectionActive) statusLabel = 'SYN Cookies Active';
-  else if (state.serverShutdown) statusLabel = 'Server Unresponsive';
+  else if (state.serverShutdown) statusLabel = 'Transport Layer Overwhelmed';
   else if (backlogIncreased) statusLabel = state.pendingHalfOpenConnections >= state.backlogCapacity ? 'Backlog Full': 'Backlog Increased';
   else if (underPressure) statusLabel = 'Backlog pressure';
 
@@ -132,6 +147,7 @@ export const levelOneMission = defineNetworkMission({
   report: levelOneReport,
   mitigation: levelOneMitigations,
   diagramTitle: 'Client and web server network',
+  createDiagram: createLevelOneDiagram,
   createSimulation: createLevelOneNetworkSimulation,
   getInvestigation: getLevelOneInvestigation,
   hints: levelOneHints,

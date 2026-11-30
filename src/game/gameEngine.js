@@ -229,6 +229,7 @@ export function defineNetworkMission({
   completion, // Completion information shown after the mission is finished
   clientStatusLabels, // Function that returns the status labels for clients in the network observer
   getServerState,
+  getRouterState,
   getResolverState,
   blockOverlayLabel = null,
   attackPacketType = null,
@@ -265,6 +266,7 @@ export function defineNetworkMission({
         shouldHintPacket: hints.shouldHintPacket,
         clientStatusLabels,
         getServerState,
+        getRouterState,
         getResolverState,
         blockOverlayLabel,
         attackPacketType,
@@ -293,6 +295,7 @@ export function createNetworkMissionRuntime({
   shouldHintPacket,
   clientStatusLabels,
   getServerState,
+  getRouterState,
   getResolverState,
   blockOverlayLabel = null,
   attackPacketType = null,
@@ -309,6 +312,7 @@ export function createNetworkMissionRuntime({
     shouldHintPacket,
     clientStatusLabels,
     getServerState,
+    getRouterState,
     getResolverState,
     blockOverlayLabel,
     attackPacketType,

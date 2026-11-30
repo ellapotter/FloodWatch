@@ -34,7 +34,61 @@ export function getClientPresentation(client, showHints = false, statusLabels = 
   };
 }
 
+export function getPacketConnectionSlot(packet, state) {
+  return packet.slotIndex ?? state?.visibleClients.find(
+    (client) => client.id === packet.clientId,
+  )?.slotIndex;
+}
+
 export function getPacketVisualPosition(packet, diagram) {
+  const packetRouter = (diagram.routers ?? []).find(
+    (router) => router.id === diagram.packetRouterId,
+  );
+  if (packetRouter && !packet.endpointRouting) {
+    const stopsAtRouter = packet.stopsAtRouter || packet.willBeDropped;
+    const stopsBeforeRouter = packet.stopsBeforeRouter === true;
+    const source = { x: packet.sourceX, y: packet.sourceY };
+    const destination = { x: packet.destinationX, y: packet.destinationY };
+    const insetPoint = (from, toward, inset) => {
+      const deltaX = toward.x - from.x;
+      const deltaY = toward.y - from.y;
+      const distance = Math.hypot(deltaX, deltaY) || 1;
+      return {
+        x: from.x + (deltaX / distance) * inset,
+        y: from.y + (deltaY / distance) * inset,
+      };
+    };
+    const routerDestination = stopsBeforeRouter
+      ? insetPoint(packetRouter, source, 180)
+      : { x: packetRouter.x, y: packetRouter.y };
+    const points = [insetPoint(source, packetRouter, 70), routerDestination];
+    if (!stopsAtRouter && !stopsBeforeRouter) {
+      points.push(insetPoint(destination, packetRouter, 80));
+    }
+    const segmentLengths = points.slice(1).map((point, index) =>
+      Math.hypot(point.x - points[index].x, point.y - points[index].y));
+    const totalLength = segmentLengths.reduce((total, length) => total + length, 0) || 1;
+    const maximumProgress = packet.willBeFiltered
+      ? 0.08
+      : packet.willBeBlocked && !stopsAtRouter && !stopsBeforeRouter
+        ? 0.88
+        : 1;
+    let distanceRemaining = totalLength * Math.min(
+      maximumProgress,
+      Math.max(0, packet.progress ?? 0),
+    );
+    for (let index = 0; index < segmentLengths.length; index += 1) {
+      const segmentLength = segmentLengths[index] || 1;
+      if (distanceRemaining <= segmentLength || index === segmentLengths.length - 1) {
+        const segmentProgress = Math.min(1, distanceRemaining / segmentLength);
+        return {
+          x: points[index].x + (points[index + 1].x - points[index].x) * segmentProgress,
+          y: points[index].y + (points[index + 1].y - points[index].y) * segmentProgress,
+        };
+      }
+      distanceRemaining -= segmentLength;
+    }
+  }
   if (packet.endpointRouting) {
     const rawProgress = Math.max(0, packet.progress ?? 0);
     const progress = Math.min(
@@ -89,10 +143,17 @@ export function getPacketVisualPosition(packet, diagram) {
 export function getNetworkDiagramDescription(diagram) {
   const clientCount = diagram.clients.length;
   const resolverCount = diagram.resolvers?.length ?? 0;
+  const routerCount = diagram.routers?.length ?? 0;
   const resolverDescription = resolverCount
     ? `, ${resolverCount} DNS resolver${resolverCount === 1 ? '' : 's'},`
     : '';
-  return `Interactive network diagram with ${clientCount} client${clientCount === 1 ? '' : 's'}${resolverDescription} and one server. Select a device or packet to investigate.`;
+  const routerDescription = routerCount
+    ? `, ${routerCount} router${routerCount === 1 ? '' : 's'},`
+    : '';
+  const hostedWebpageDescription = diagram.hostedWebpage
+    ? ` The server hosts ${diagram.hostedWebpage.address}.`
+    : '';
+  return `Interactive network diagram with ${clientCount} client${clientCount === 1 ? '' : 's'}${resolverDescription}${routerDescription} and one server.${hostedWebpageDescription} Select a device or packet to investigate.`;
 }
 
 
@@ -105,6 +166,7 @@ export function createNetworkObserverPanel({
   shouldHintPacket = () => false,
   clientStatusLabels = {},
   getServerState = () => ({ statusLabel: 'Online' }),
+  getRouterState = () => ({ statusLabel: 'Forwarding', underPressure: false }),
   getResolverState = () => ({ statusLabel: 'Resolving', validated: false }),
   blockOverlayLabel = '',
   attackPacketType = null,
@@ -138,6 +200,7 @@ export function createNetworkObserverPanel({
       </defs>
 
       <g class="connection-lines"></g>
+      <g class="hosted-webpage-connection" hidden></g>
       <g class="network-packets"></g>
       <g class="tcp-filter" aria-hidden="true" hidden>
         <rect x="-9" y="-48" width="18" height="96" rx="7"></rect>
@@ -145,6 +208,9 @@ export function createNetworkObserverPanel({
         <text class="traffic-block-label" y="65" text-anchor="middle"></text>
       </g>
       <g class="network-devices"></g>
+      <g class="hosted-webpage" hidden></g>
+      <g class="network-bandwidth-meter" hidden></g>
+      <g class="tcp-backlog" hidden></g>
     </svg>
     <div class="simulation-controls" aria-label="Simulation controls">
       <div class="simulation-playback-controls">
@@ -179,6 +245,9 @@ export function createNetworkObserverPanel({
   const linesGroup = section.querySelector('.connection-lines');
   const devicesGroup = section.querySelector('.network-devices');
   const packetsGroup = section.querySelector('.network-packets');
+  const hostedWebpageGroup = section.querySelector('.hosted-webpage');
+  const hostedWebpageConnection = section.querySelector('.hosted-webpage-connection');
+  const bandwidthMeterGroup = section.querySelector('.network-bandwidth-meter');
   const hoverHint = section.querySelector('.investigation-hover-hint');
   hoverHint.append(createIcon('search', { size: 16 }));
   const observerStatusIndicator = section.querySelector('.observer-status-indicator');
@@ -187,6 +256,7 @@ export function createNetworkObserverPanel({
   }
   const clientSlotElements = [];
   const connectionPathElements = new Map();
+  const persistentConnectionKeysBySlot = new Map();
   const packetElements = new Map();
   const blockOverlay = section.querySelector('.tcp-filter');
   blockOverlay.querySelector('.traffic-block-label').textContent = blockOverlayLabel;
@@ -209,9 +279,109 @@ export function createNetworkObserverPanel({
   let showHints = hintsEnabled;
   let latestSimulationState = null;
 
+  const hostedWebpage = diagram.hostedWebpage;
+  if (hostedWebpage) {
+    const centerX = hostedWebpage.x + hostedWebpage.width / 2;
+    hostedWebpageConnection.removeAttribute('hidden');
+    hostedWebpageConnection.innerHTML = `
+      <path d="M ${diagram.server.x} ${diagram.server.y - 55} L ${centerX} ${hostedWebpage.y + hostedWebpage.height}"></path>
+    `;
+    hostedWebpageGroup.removeAttribute('hidden');
+    hostedWebpageGroup.setAttribute('role', 'img');
+    hostedWebpageGroup.setAttribute(
+      'transform',
+      `translate(${hostedWebpage.x} ${hostedWebpage.y})`,
+    );
+    hostedWebpageGroup.innerHTML = `
+      <rect class="hosted-webpage__frame" width="${hostedWebpage.width}" height="${hostedWebpage.height}" rx="8"></rect>
+      <rect class="hosted-webpage__toolbar" x="1" y="1" width="${hostedWebpage.width - 2}" height="25" rx="7"></rect>
+      <circle class="hosted-webpage__control hosted-webpage__control--close" cx="12" cy="13" r="3"></circle>
+      <circle class="hosted-webpage__control hosted-webpage__control--minimize" cx="22" cy="13" r="3"></circle>
+      <circle class="hosted-webpage__control hosted-webpage__control--maximize" cx="32" cy="13" r="3"></circle>
+      <rect class="hosted-webpage__address-bar" x="42" y="6" width="${hostedWebpage.width - 50}" height="14" rx="5"></rect>
+      <text class="hosted-webpage__address" x="49" y="16"></text>
+      <g class="hosted-webpage__normal">
+        <path class="hosted-webpage__shield" d="M120 38l9 4v7c0 7-4 11-9 13-5-2-9-6-9-13v-7z"></path>
+        <text class="hosted-webpage__title" x="120" y="79" text-anchor="middle"></text>
+        <text class="hosted-webpage__subtitle" x="120" y="94" text-anchor="middle"></text>
+      </g>
+      <g class="hosted-webpage__error">
+        <text class="hosted-webpage__error-code" x="120" y="60" text-anchor="middle">503</text>
+        <text class="hosted-webpage__error-title" x="120" y="79" text-anchor="middle">Service Unavailable</text>
+        <text class="hosted-webpage__error-detail" x="120" y="95" text-anchor="middle">Application overloaded</text>
+      </g>
+    `;
+    hostedWebpageGroup.querySelector('.hosted-webpage__address').textContent =
+      hostedWebpage.address;
+    hostedWebpageGroup.querySelector('.hosted-webpage__title').textContent =
+      hostedWebpage.title;
+    hostedWebpageGroup.querySelector('.hosted-webpage__subtitle').textContent =
+      hostedWebpage.subtitle;
+  }
+
+  function renderHostedWebpage(state) {
+    if (!hostedWebpage) return;
+    const isUnavailable = hostedWebpage.isUnavailable(state);
+    hostedWebpageGroup.classList.toggle('is-unavailable', isUnavailable);
+    hostedWebpageConnection.classList.toggle('is-unavailable', isUnavailable);
+    hostedWebpageGroup.setAttribute(
+      'aria-label',
+      isUnavailable
+        ? `${hostedWebpage.address}, 503 Service Unavailable, application overloaded`
+        : `${hostedWebpage.address}, ${hostedWebpage.title}, website online`,
+    );
+  }
+
+  const bandwidthMeter = diagram.bandwidthMeter;
+  if (bandwidthMeter) {
+    const meterWidth = bandwidthMeter.width ?? 210;
+    const trackWidth = meterWidth - 20;
+    bandwidthMeterGroup.removeAttribute('hidden');
+    bandwidthMeterGroup.setAttribute(
+      'transform',
+      `translate(${bandwidthMeter.x} ${bandwidthMeter.y})`,
+    );
+    bandwidthMeterGroup.innerHTML = `
+      <rect class="network-bandwidth-meter__panel" width="${meterWidth}" height="66" rx="8"></rect>
+      <text class="network-bandwidth-meter__title" x="10" y="17"></text>
+      <text class="network-bandwidth-meter__status" x="${meterWidth - 10}" y="17" text-anchor="end"></text>
+      <text class="network-bandwidth-meter__value" x="10" y="37"></text>
+      <rect class="network-bandwidth-meter__track" x="10" y="48" width="${trackWidth}" height="8" rx="4"></rect>
+      <rect class="network-bandwidth-meter__fill" x="10" y="48" width="0" height="8" rx="4"></rect>
+    `;
+    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__title').textContent =
+      bandwidthMeter.label;
+  }
+
+  function renderBandwidthMeter(state) {
+    if (!bandwidthMeter) return;
+    const meterWidth = bandwidthMeter.width ?? 210;
+    const capacity = Math.min(100, Math.max(0, bandwidthMeter.capacity(state)));
+    const formattedValue = bandwidthMeter.format(state);
+    const status = bandwidthMeter.status(state);
+    bandwidthMeterGroup.dataset.tone = status.tone;
+    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__value').textContent =
+      formattedValue;
+    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__status').textContent =
+      status.label;
+    bandwidthMeterGroup.querySelector('.network-bandwidth-meter__fill').setAttribute(
+      'width',
+      String(((meterWidth - 20) * capacity) / 100),
+    );
+    bandwidthMeterGroup.setAttribute(
+      'aria-label',
+      `${bandwidthMeter.label}, ${formattedValue}, ${status.label}`,
+    );
+  }
+
   if (diagram.connections) {
     diagram.connections.forEach(({ sourceId, destinationId }) => {
-      const endpoints = [...diagram.clients, ...(diagram.resolvers ?? []), diagram.server];
+      const endpoints = [
+        ...diagram.clients,
+        ...(diagram.routers ?? []),
+        ...(diagram.resolvers ?? []),
+        diagram.server,
+      ];
       const source = endpoints.find((endpoint) => endpoint.id === sourceId);
       const destination = endpoints.find((endpoint) => endpoint.id === destinationId);
       if (!source || !destination) return;
@@ -222,6 +392,7 @@ export function createNetworkObserverPanel({
         if ((diagram.resolvers ?? []).some((resolver) => resolver.id === endpoint.id)) {
           return 67;
         }
+        if ((diagram.routers ?? []).some((router) => router.id === endpoint.id)) return 67;
         return 70;
       };
       const sourceInset = getHorizontalInset(source);
@@ -332,6 +503,29 @@ export function createNetworkObserverPanel({
       if (slotElements.device.getAttribute('tabindex') !== tabIndex) {
         slotElements.device.setAttribute('tabindex', tabIndex);
       }
+    });
+  }
+
+  function renderPersistentConnections(state) {
+    if (!diagram.connections) return;
+    const clientsBySlot = new Map(
+      state.visibleClients.map((client) => [client.slotIndex, client]),
+    );
+    persistentConnectionKeysBySlot.forEach((connection, slotIndex) => {
+      const client = clientsBySlot.get(slotIndex);
+      if (!client || (connection.clientId && connection.clientId !== client.id)) {
+        persistentConnectionKeysBySlot.delete(slotIndex);
+      }
+    });
+    const visibleConnectionKeys = new Set();
+    persistentConnectionKeysBySlot.forEach(({ keys }) => {
+      keys.forEach((key) => visibleConnectionKeys.add(key));
+    });
+    connectionPathElements.forEach((path, key) => {
+      path.setAttribute(
+        'visibility',
+        visibleConnectionKeys.has(key) ? 'visible' : 'hidden',
+      );
     });
   }
 
@@ -452,6 +646,39 @@ export function createNetworkObserverPanel({
     });
   }
 
+  const routerElements = (diagram.routers ?? []).map((router) => {
+    const device = document.createElementNS(svgNamespace, 'g');
+    device.classList.add('network-device', 'network-device--router', 'is-connected');
+    device.setAttribute('transform', `translate(${router.x} ${router.y})`);
+    device.innerHTML = `
+      <rect class="network-device__card" x="-62" y="-38" width="124" height="76" rx="8"></rect>
+      <g class="network-device__icon network-device__icon--router" aria-hidden="true">
+        <rect x="-22" y="-29" width="44" height="25" rx="5"></rect>
+        <path d="M-12-17h24M-8-22-13-17-8-12M8-22 13-17 8-12"></path>
+      </g>
+      <circle class="network-device__state-dot" cx="47" cy="-24" r="4"></circle>
+      <text class="network-device__label" y="14" text-anchor="middle" dominant-baseline="middle">${router.label}</text>
+      <text class="network-device__status" y="28" text-anchor="middle" dominant-baseline="middle">Forwarding</text>
+    `;
+    device.investigationContext = { kind: 'router', router };
+    makeInvestigable(device, router.id, router.label);
+    devicesGroup.append(device);
+    return {
+      device,
+      statusLabel: device.querySelector('.network-device__status'),
+    };
+  });
+
+  function renderRouters(state) {
+    const presentation = getRouterState(state);
+    routerElements.forEach(({ device, statusLabel }) => {
+      device.classList.toggle('is-under-pressure', presentation.underPressure === true);
+      device.classList.toggle('is-unresponsive', presentation.unresponsive === true);
+      device.classList.toggle('is-recovering', presentation.recovering === true);
+      statusLabel.textContent = presentation.statusLabel ?? 'Forwarding';
+    });
+  }
+
   const serverDevice = document.createElementNS(svgNamespace, 'g');
   serverDevice.classList.add('network-device', 'network-device--server');
   serverDevice.setAttribute(
@@ -478,12 +705,122 @@ export function createNetworkObserverPanel({
   devicesGroup.append(serverDevice);
   const serverStatus = serverDevice.querySelector('.network-device__status');
 
+  const backlogConfig = diagram.pendingConnectionBacklog ?? null;
+  const backlogGroup = section.querySelector('.tcp-backlog');
+  const backlogSlotElements = [];
+
+  function buildPendingBacklog(slotCount) {
+    if (!backlogConfig) return;
+    const columns = Math.min(backlogConfig.maxColumns ?? 5, slotCount);
+    const rows = Math.max(1, Math.ceil(slotCount / columns));
+    const padding = 8;
+    const headerHeight = 27;
+    const gap = 5;
+    const slotHeight = 30;
+    const slotWidth = (
+      backlogConfig.width - padding * 2 - gap * (columns - 1)
+    ) / columns;
+    const panelHeight = headerHeight + rows * slotHeight + (rows - 1) * gap + padding;
+    backlogGroup.innerHTML = `
+      <rect class="tcp-backlog__panel" width="${backlogConfig.width}" height="${panelHeight}" rx="8"></rect>
+      <text class="tcp-backlog__title" x="${padding}" y="17"></text>
+      <text class="tcp-backlog__count" x="${backlogConfig.width - padding}" y="17" text-anchor="end"></text>
+      <g class="tcp-backlog__slots"></g>
+    `;
+    backlogGroup.querySelector('.tcp-backlog__title').textContent =
+      backlogConfig.title ?? 'Pending TCP Connections';
+    backlogSlotElements.length = 0;
+    const slots = backlogGroup.querySelector('.tcp-backlog__slots');
+    for (let index = 0; index < slotCount; index += 1) {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const slot = document.createElementNS(svgNamespace, 'g');
+      slot.classList.add('tcp-backlog__slot');
+      slot.setAttribute(
+        'transform',
+        `translate(${padding + column * (slotWidth + gap)} ${headerHeight + row * (slotHeight + gap)})`,
+      );
+      slot.innerHTML = `
+        <rect width="${slotWidth}" height="${slotHeight}" rx="5"></rect>
+        <g class="tcp-backlog__clock" transform="translate(${slotWidth / 2} ${slotHeight / 2})" aria-hidden="true">
+          <circle r="6"></circle>
+          <path d="M0-3V0L3 2"></path>
+        </g>
+        <text x="${slotWidth / 2}" y="${slotHeight / 2 + 3}" text-anchor="middle"></text>
+      `;
+      slots.append(slot);
+      backlogSlotElements.push({
+        slot,
+        label: slot.querySelector('text'),
+        clock: slot.querySelector('.tcp-backlog__clock'),
+      });
+    }
+    backlogGroup.dataset.slotCount = String(slotCount);
+  }
+
+  function renderPendingBacklog(state) {
+    if (!backlogConfig) return;
+    const entries = backlogConfig.getEntries?.(state)
+      ?? state.displayedPendingConnections
+      ?? state.pendingConnections
+      ?? [];
+    const capacity = backlogConfig.getCapacity?.(state)
+      ?? state.backlogCapacity
+      ?? backlogConfig.capacity;
+    const slotCount = Math.max(capacity, entries.length);
+    if (Number(backlogGroup.dataset.slotCount) !== slotCount) {
+      buildPendingBacklog(slotCount);
+    }
+    backlogGroup.classList.toggle(
+      'is-under-pressure',
+      entries.length >= Math.ceil(capacity * 0.6),
+    );
+    backlogGroup.querySelector('.tcp-backlog__count').textContent =
+      `${entries.length} / ${capacity}`;
+    backlogGroup.setAttribute(
+      'aria-label',
+      `Investigate ${backlogConfig.title ?? 'pending TCP connections'}, ${entries.length} of ${capacity} slots filled`,
+    );
+    backlogSlotElements.forEach(({ slot, label, clock }, index) => {
+      const entry = entries[index];
+      slot.classList.toggle('is-occupied', Boolean(entry));
+      slot.classList.toggle('is-attack', entry?.isAttack === true);
+      label.textContent = entry?.clientLabel ?? '';
+      clock.setAttribute('visibility', entry ? 'hidden' : 'visible');
+    });
+  }
+
+  if (backlogConfig) {
+    backlogGroup.removeAttribute('hidden');
+    backlogGroup.setAttribute(
+      'transform',
+      `translate(${backlogConfig.x} ${backlogConfig.y})`,
+    );
+    renderPendingBacklog({
+      pendingConnections: [],
+      backlogCapacity: backlogConfig.capacity,
+    });
+    backlogGroup.investigationContext = {
+      kind: backlogConfig.investigationKind ?? 'backlog',
+      objectId: backlogConfig.objectId ?? 'tcp-backlog',
+    };
+    makeInvestigable(
+      backlogGroup,
+      'tcp-backlog',
+      backlogConfig.title ?? 'pending TCP connections',
+    );
+  }
+
   function renderServer(state) {
     const presentation = getServerState(state);
     serverDevice.classList.toggle('is-under-pressure', presentation.underPressure === true);
     serverDevice.classList.toggle('is-recovering', presentation.recovering === true);
     serverDevice.classList.toggle('is-protected', presentation.protected === true);
     serverStatus.textContent = presentation.statusLabel;
+    serverStatus.classList.toggle(
+      'is-compact',
+      String(presentation.statusLabel ?? '').length > 20,
+    );
     const showAllClientFilters = presentation.blockOverlayAllClients === true;
     blockOverlay.toggleAttribute(
       'hidden',
@@ -493,11 +830,18 @@ export function createNetworkObserverPanel({
     blockOverlay.querySelector('.traffic-block-label').textContent =
       presentation.blockOverlayLabel ?? blockOverlayLabel;
     const filterClient = diagram.clients[presentation.blockOverlaySlot];
+    const overlayTarget = [
+      ...(diagram.routers ?? []),
+      ...(diagram.resolvers ?? []),
+      diagram.server,
+    ].find((endpoint) => endpoint.id === presentation.blockOverlayTargetId);
     blockOverlay.setAttribute(
       'transform',
       filterClient
         ? `translate(${filterClient.x + 105} ${filterClient.y})`
-        : `translate(${diagram.server.x - 105} ${diagram.server.y})`,
+        : overlayTarget
+          ? `translate(${overlayTarget.x - 105} ${overlayTarget.y})`
+          : `translate(${diagram.server.x - 105} ${diagram.server.y})`,
     );
     clientFilterOverlays.forEach((overlay) => {
       overlay.toggleAttribute('hidden', !showAllClientFilters);
@@ -531,8 +875,9 @@ export function createNetworkObserverPanel({
     });
     new Set(connectionPathElements.values()).forEach((path) => {
       path.classList.remove('is-active');
-      path.setAttribute('visibility', 'hidden');
     });
+
+    const connectionKeysBySlotThisFrame = new Map();
 
     packets.forEach((packet) => {
       let element = packetElements.get(packet.id);
@@ -567,6 +912,10 @@ export function createNetworkObserverPanel({
       const position = getPacketVisualPosition(packet, diagram);
       element.classList.toggle('is-server-bound', packet.direction === 'client-to-server');
       element.classList.toggle('is-client-bound', packet.direction === 'server-to-client');
+      element.classList.toggle(
+        'is-response-packet',
+        ['DNS Response', 'HTTP Response', 'Response'].includes(packet.type),
+      );
       element.classList.toggle('uses-syn-cookie', packet.usesSynCookie === true);
       element.classList.toggle('is-dnssec-validated', packet.dnssecValidated === true);
       element.classList.toggle('will-be-blocked', packet.willBeBlocked === true);
@@ -583,30 +932,69 @@ export function createNetworkObserverPanel({
         packet.usesSynCookie ? `${packet.type} · Cookie` : packet.type;
       element.querySelector('.network-packet__route').textContent =
         `${packet.sourceLabel} → ${packet.destinationLabel}`;
-      const slotElements = clientSlotElements[packet.slotIndex];
-      const diagramClientId = diagram.clients[packet.slotIndex]?.id;
-      const sourcePathId = packet.sourceId.startsWith('dns-client-')
-        ? diagramClientId
-        : packet.sourceId;
-      const destinationPathId = packet.destinationId.startsWith('dns-client-')
-        ? diagramClientId
-        : packet.destinationId;
-      const activePath = connectionPathElements.get(
-        `${sourcePathId}->${destinationPathId}`,
-      ) ?? (packet.direction === 'client-to-server'
-        ? slotElements?.outboundPath
-        : slotElements?.inboundPath);
-      const returnPath = connectionPathElements.get(
-        `${destinationPathId}->${sourcePathId}`,
-      );
-      activePath?.classList.add('is-active');
-      activePath?.setAttribute('visibility', 'visible');
-      returnPath?.setAttribute('visibility', 'visible');
+      const packetSlotIndex = getPacketConnectionSlot(packet, latestSimulationState);
+      const slotElements = clientSlotElements[packetSlotIndex];
+      const diagramClientId = diagram.clients[packetSlotIndex]?.id;
+      const staticEndpointIds = new Set([
+        ...diagram.clients.map((client) => client.id),
+        ...(diagram.routers ?? []).map((router) => router.id),
+        ...(diagram.resolvers ?? []).map((resolver) => resolver.id),
+        diagram.server.id,
+      ]);
+      const normalizeEndpointId = (endpointId) =>
+        staticEndpointIds.has(endpointId) ? endpointId : diagramClientId;
+      const sourcePathId = normalizeEndpointId(packet.sourceId);
+      const destinationPathId = normalizeEndpointId(packet.destinationId);
+      const activateConnection = (sourceId, destinationId) => {
+        const activeKey = `${sourceId}->${destinationId}`;
+        const returnKey = `${destinationId}->${sourceId}`;
+        const activePath = connectionPathElements.get(activeKey);
+        const returnPath = connectionPathElements.get(returnKey);
+        activePath?.classList.add('is-active');
+        activePath?.setAttribute('visibility', 'visible');
+        returnPath?.setAttribute('visibility', 'visible');
+        if (activePath || returnPath) {
+          const connection = connectionKeysBySlotThisFrame.get(packetSlotIndex) ?? {
+            clientId: packet.clientId,
+            keys: new Set(),
+          };
+          if (activePath) connection.keys.add(activeKey);
+          if (returnPath) connection.keys.add(returnKey);
+          connectionKeysBySlotThisFrame.set(packetSlotIndex, connection);
+        }
+      };
+      if (diagram.packetRouterId) {
+        activateConnection(sourcePathId, diagram.packetRouterId);
+        if (!packet.stopsAtRouter
+            && !packet.stopsBeforeRouter
+            && !packet.willBeDropped
+            && !packet.willBeFiltered) {
+          activateConnection(diagram.packetRouterId, destinationPathId);
+        }
+      } else if (diagram.connections) {
+        activateConnection(sourcePathId, destinationPathId);
+      } else {
+        const activePath = connectionPathElements.get(
+          `${sourcePathId}->${destinationPathId}`,
+        ) ?? (packet.direction === 'client-to-server'
+          ? slotElements?.outboundPath
+          : slotElements?.inboundPath);
+        const returnPath = connectionPathElements.get(
+          `${destinationPathId}->${sourcePathId}`,
+        );
+        activePath?.classList.add('is-active');
+        activePath?.setAttribute('visibility', 'visible');
+        returnPath?.setAttribute('visibility', 'visible');
+      }
+    });
+    connectionKeysBySlotThisFrame.forEach((connection, slotIndex) => {
+      persistentConnectionKeysBySlot.set(slotIndex, connection);
     });
   }
 
   const simulation = createSimulation({
     clients: diagram.clients,
+    routers: diagram.routers ?? [],
     server: diagram.server,
     speedMultiplier,
     onPacketsChange: renderPackets,
@@ -624,9 +1012,14 @@ export function createNetworkObserverPanel({
       }
       section.querySelector('.network-diagram').classList.toggle('is-paused', !state.isPlaying);
       renderClients(state);
+      renderPersistentConnections(state);
       updatePacketHints(state);
       renderResolvers(state);
+      renderRouters(state);
       renderServer(state);
+      renderHostedWebpage(state);
+      renderBandwidthMeter(state);
+      renderPendingBacklog(state);
       onStateChange(state);
     },
   });

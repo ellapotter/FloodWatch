@@ -1,5 +1,6 @@
 import {
   createAttackHints,
+  createClientServerDiagram,
   createInvestigationContext,
   createNetworkSimulation,
   defineNetworkMission,
@@ -38,6 +39,35 @@ export const levelThreeSimulation = Object.freeze({
 
 export function createLevelThreeNetworkSimulation(options) {
   return createNetworkSimulation(LevelThreeSimulation, levelThreeSimulation, options);
+}
+
+export function createLevelThreeDiagram(title) {
+  const diagram = createClientServerDiagram(title);
+  return Object.freeze({
+    ...diagram,
+    hostedWebpage: Object.freeze({
+      x: 650,
+      y: 18,
+      width: 240,
+      height: 112,
+      address: 'floodwatch.com',
+      title: 'FloodWatch',
+      subtitle: 'Network Defense Simulator',
+      isUnavailable: (state) => state.serverShutdown === true,
+    }),
+    pendingConnectionBacklog: Object.freeze({
+      x: 650,
+      y: 280,
+      width: 240,
+      capacity: levelThreeSimulation.maxQueuedRequests,
+      maxColumns: 5,
+      title: 'Processing Queue',
+      getEntries: (state) => state.displayedProcessingQueue ?? [],
+      getCapacity: (state) => state.processingQueueCapacity,
+      investigationKind: 'server',
+      objectId: 'processing-queue',
+    }),
+  });
 }
 
 const levelThreeHints = createAttackHints({
@@ -92,7 +122,7 @@ export function getLevelThreeServerState(state) {
   let statusLabel = 'Application Online';
   if (state.wafRateLimitingActive) {
     statusLabel = state.recoveryComplete ? 'Traffic Normal' : 'Queue Recovering';
-  } else if (state.serverShutdown) statusLabel = 'Server Unresponsive';
+  } else if (state.serverShutdown) statusLabel = 'Application Unresponsive';
   else if (processingPressure) statusLabel = 'Processing Delayed';
   else if (state.activeMitigationId === 'increase-processing-capacity') {
     statusLabel = 'Processing Capacity Increased';
@@ -115,19 +145,18 @@ export function getLevelThreeServerState(state) {
 
 export const levelThreeMission = defineNetworkMission({
   id: 'http-flood',
-  instructions: 'Observe how browsers request website resources using HTTP. Watch the incoming request rate, response times, and application processing queue to identify behavior that disrupts legitimate visitors.',
+  instructions: 'Observe how browsers request website resources using HTTP. Watch the application processing queue, response times, and dropped requests to identify behavior that disrupts legitimate visitors.',
   blockOverlayLabel: 'WAF Rate Limit',
   statistics: [
     {
-      key: 'incomingHttpRequestsPerSecond',
-      label: 'Incoming HTTP Requests',
+      key: 'serverProcessingQueue',
+      label: 'Processing Queue',
       primary: true,
-      format: (value = 0) => `${value.toFixed(1)} requests/sec`,
+      capacity: (state) => state.serverProcessingQueue / state.processingQueueCapacity * 100,
       status(state) {
         if (state.wafRateLimitingActive) return { label: 'Rate Limited', tone: 'success' };
-        if (state.serverProcessingQueue >= 3 && state.incomingHttpRequestsPerSecond >= 1) {
-          return { label: 'High Traffic', tone: 'warning' };
-        }
+        if (state.serverShutdown) return { label: 'Full', tone: 'warning' };
+        if (state.serverProcessingQueue >= 3) return { label: 'Increasing', tone: 'warning' };
         return { label: 'Normal', tone: 'neutral' };
       },
     },
@@ -141,11 +170,6 @@ export const levelThreeMission = defineNetworkMission({
         : 'No recent responses',
     },
     {
-      key: 'serverProcessingQueue',
-      label: 'Server Processing Queue',
-      capacity: (state) => state.serverProcessingQueue / state.processingQueueCapacity * 100,
-    },
-    {
       key: 'droppedHttpRequests',
       label: 'Dropped HTTP Requests',
     },
@@ -153,6 +177,7 @@ export const levelThreeMission = defineNetworkMission({
   report: levelThreeReport,
   mitigation: levelThreeMitigations,
   diagramTitle: 'HTTP client and web application network',
+  createDiagram: createLevelThreeDiagram,
   createSimulation: createLevelThreeNetworkSimulation,
   getInvestigation: getLevelThreeInvestigation,
   hints: levelThreeHints,
@@ -174,7 +199,11 @@ export const levelThreeMission = defineNetworkMission({
   },
   clientStatusLabels: {
     communicating: 'Communicating',
-    waiting: 'Waiting for Response',
+    waiting: 'Waiting',
+    disrupted: 'Waiting',
+    hinted: 'Communicating',
+    connected: 'Communicating',
+    default: 'Communicating',
   },
   getServerState: getLevelThreeServerState,
   completion: {

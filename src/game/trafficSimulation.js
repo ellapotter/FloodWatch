@@ -9,12 +9,14 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
   constructor({
     clients,
     server,
+    routers = [],
     random = Math.random,
     ...options
   }) {
     super(options);
     this.clientSlots = clients;
     this.server = server;
+    this.routers = routers;
     this.random = random;
     this.reset(false);
   }
@@ -291,6 +293,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
       id: packet.id,
       type: packet.type,
       isAttack: packet.isAttack === true,
+      clientId: packet.clientId ?? packet.sessionId ?? null,
       slotIndex: packet.slotIndex,
       sourceId: packet.source.id,
       destinationId: packet.destination.id,

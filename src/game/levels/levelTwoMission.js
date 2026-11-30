@@ -1,5 +1,6 @@
 import {
   createAttackHints,
+  createClientServerDiagram,
   createInvestigationContext,
   createNetworkSimulation,
   defineNetworkMission,
@@ -38,6 +39,55 @@ export function createLevelTwoNetworkSimulation(options) {
     return createNetworkSimulation(LevelTwoSimulation,levelTwoSimulation,options,);
 }
 
+export function formatLevelTwoBandwidth(state) {
+    return `${(state?.bandwidthPercent ?? 0).toFixed(0)}% of ${state?.networkCapacityKbps ?? levelTwoSimulation.capacityKbps} kbps`;
+}
+
+export function getLevelTwoBandwidthStatus(state) {
+    if (state.upstreamFilteringActive) {
+        return {
+            label: state.recoveryComplete ? 'Stable' : 'Filtering',
+            tone: 'success',
+        };
+    }
+    if (state.udpTrafficBlocked) return { label: 'UDP Blocked', tone: 'warning' };
+    if (state.congestionActive) return { label: 'Packet Loss', tone: 'warning' };
+    if (state.highUtilizationActive) return { label: 'High Traffic', tone: 'warning' };
+    if (state.bandwidthPercent >= 55) return { label: 'Increasing', tone: 'warning' };
+    return { label: 'Normal', tone: 'neutral' };
+}
+
+export function createLevelTwoDiagram(title) {
+    const diagram = createClientServerDiagram(title);
+    const router = Object.freeze({
+        id: 'network-router',
+        label: 'Router',
+        x: 450,
+        y: 210,
+    });
+    return Object.freeze({
+        ...diagram,
+        routers: Object.freeze([router]),
+        packetRouterId: router.id,
+        bandwidthMeter: Object.freeze({
+            x: 345,
+            y: 270,
+            width: 210,
+            label: 'Network Bandwidth',
+            format: formatLevelTwoBandwidth,
+            capacity: (state) => state.bandwidthPercent,
+            status: getLevelTwoBandwidthStatus,
+        }),
+        connections: Object.freeze([
+            ...diagram.clients.map((client) => Object.freeze({
+                sourceId: client.id,
+                destinationId: router.id,
+            })),
+            Object.freeze({ sourceId: router.id, destinationId: diagram.server.id }),
+        ]),
+    });
+}
+
 const levelTwoHints = createAttackHints({
     packetType: 'UDP Datagram',
     counterKey: 'attackDatagramsGenerated',
@@ -62,6 +112,20 @@ export function getLevelTwoInvestigation(selection, state) {
         });
     }
 
+    if (selection.kind === 'router') {
+        const congested = state?.routerUnresponsive || state?.congestionActive;
+        return createInvestigationContext(
+            congested ? content.highTraffic : content.router,
+            {
+                objectId: selection.router?.id ?? selection.objectId ?? 'network-router',
+                dynamicFacts: [
+                    ['Bandwidth demand', `${(state?.bandwidthPercent ?? 0).toFixed(0)}%`],
+                    ['Dropped packets', state?.droppedPackets ?? 0],
+                ],
+            },
+        );
+    }
+
     if (selection.kind === 'client') {
         const client = selection.client;
 
@@ -79,19 +143,18 @@ export function getLevelTwoInvestigation(selection, state) {
   return null;
 }
 
-function getLevelTwoServerState(state) {
+export function getLevelTwoServerState(state) {
     let statusLabel = 'Online';
 
     if (state.udpTrafficBlocked) statusLabel = 'UDP Blocked';
     else if (state.upstreamFilteringActive) statusLabel = state.recoveryComplete ? 'Traffic Normal' : 'Filtering UDP';
-    else if (state.activeMitigationId === 'increase-bandwidth') statusLabel = state.serverShutdown ? 'Server Unresponsive' : 'Bandwidth Increased';
-    else if (state.serverShutdown) statusLabel = 'Server Unresponsive';
-    else if (state.congestionActive) statusLabel = 'Congested';
+    else if (state.activeMitigationId === 'increase-bandwidth') statusLabel = state.routerUnresponsive ? 'Network Congested' : 'Bandwidth Increased';
+    else if (state.routerUnresponsive || state.congestionActive) statusLabel = 'Network Congested';
     else if (state.highUtilizationActive) statusLabel = 'High Traffic';
 
     return {
         statusLabel,
-        underPressure: state.serverShutdown || state.congestionActive || state.udpTrafficBlocked,
+        underPressure: state.routerUnresponsive || state.congestionActive || state.udpTrafficBlocked,
         recovering: state.upstreamFilteringActive && !state.recoveryComplete,
         protected: state.upstreamFilteringActive,
         showBlockOverlay: state.udpTrafficBlocked || state.upstreamFilteringActive,
@@ -99,6 +162,28 @@ function getLevelTwoServerState(state) {
         blockOverlayLabel: state.upstreamFilteringActive? 'UDP Filter': 'UDP Blocked',
         blockOverlayAllClients: state.upstreamFilteringActive,
         blockOverlaySlot: state.upstreamFilteringActive? state.attackClientSlot: null,
+        blockOverlayTargetId: state.udpTrafficBlocked ? 'network-router' : null,
+    };
+}
+
+export function getLevelTwoRouterState(state) {
+    let statusLabel = 'Forwarding';
+    if (state.upstreamFilteringActive) {
+        statusLabel = state.recoveryComplete ? 'Forwarding' : 'Recovering';
+    } else if (state.udpTrafficBlocked) {
+        statusLabel = 'UDP Blocked';
+    } else if (state.routerUnresponsive) {
+        statusLabel = 'Unresponsive';
+    } else if (state.congestionActive) {
+        statusLabel = 'Congested';
+    } else if (state.highUtilizationActive) {
+        statusLabel = 'High Traffic';
+    }
+    return {
+        statusLabel,
+        underPressure: state.routerUnresponsive || state.congestionActive || state.udpTrafficBlocked,
+        unresponsive: state.routerUnresponsive === true,
+        recovering: state.upstreamFilteringActive && !state.recoveryComplete,
     };
 }
 
@@ -112,24 +197,12 @@ export const levelTwoMission = defineNetworkMission({
         label: 'Bandwidth Demand',
         primary: true,
 
-        format: (value = 0, state) =>`${value.toFixed(0)}% of ${state.networkCapacityKbps} kbps`,
+        format: (value = 0, state) => formatLevelTwoBandwidth({
+            ...state,
+            bandwidthPercent: value,
+        }),
         capacity: (state) => state.bandwidthPercent,
-
-        status(state) {
-            if (state.upstreamFilteringActive) {
-                return {
-                    label: state.recoveryComplete ? 'Stable' : 'Filtering',
-                    tone: 'success',
-                };
-            }
-
-            if (state.udpTrafficBlocked) return { label: 'UDP Blocked', tone: 'warning' };
-            if (state.congestionActive) return { label: 'Packet Loss', tone: 'warning' };
-            if (state.highUtilizationActive) return { label: 'High Traffic', tone: 'warning' };
-            if (state.bandwidthPercent >= 55) return { label: 'Increasing', tone: 'warning' };
-
-            return { label: 'Normal', tone: 'neutral' };
-        },
+        status: getLevelTwoBandwidthStatus,
     },
 
     {
@@ -147,6 +220,7 @@ export const levelTwoMission = defineNetworkMission({
     mitigation: levelTwoMitigations,
 
     diagramTitle: 'UDP client and server network',
+    createDiagram: createLevelTwoDiagram,
     createSimulation: createLevelTwoNetworkSimulation,
     getInvestigation: getLevelTwoInvestigation,
     hints: levelTwoHints,
@@ -169,10 +243,15 @@ export const levelTwoMission = defineNetworkMission({
 
     clientStatusLabels: {
         communicating: 'Communicating',
-        disrupted: 'Waiting for Response',
+        waiting: 'Waiting',
+        disrupted: 'Waiting',
+        hinted: 'Communicating',
+        connected: 'Communicating',
+        default: 'Communicating',
     },
 
     getServerState: getLevelTwoServerState,
+    getRouterState: getLevelTwoRouterState,
 
     completion: {
         defenseName: 'Apply Upstream UDP Filtering',

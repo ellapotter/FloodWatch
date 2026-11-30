@@ -48,6 +48,14 @@ export const levelTwoInvestigationContent = Object.freeze({
     evidence: evidence('udp-server','Server is receiving and sending UDP traffic','server',),
   },
 
+  router: {
+    title: 'Router',
+    details: 'This router forwards UDP datagrams between the clients and the web server.',
+    meaning: 'Routers examine packet destination information and move traffic toward the next network device. In this network, client traffic passes through the router before it can reach the server.',
+    learnMore: 'A router has a limited amount of bandwidth and packet-processing capacity. When incoming traffic exceeds that capacity, the router may drop packets instead of forwarding them, disrupting communication even when the destination server is still available.',
+    evidence: evidence('udp-router-forwarding', 'Router is forwarding UDP traffic between clients and the server', 'router'),
+  },
+
   suspiciousClient: {
     title: 'Suspicious Client',
     details:'This client is sending a large number of UDP datagrams toward the server.',
@@ -70,7 +78,7 @@ export const levelTwoInvestigationContent = Object.freeze({
     details:"The incoming UDP traffic is exceeding the network's available capacity, causing some datagrams to be dropped.",
     meaning:'When too many datagrams are sent toward a network, the link may not have enough capacity to carry all incoming traffic. This can disrupt legitimate clients.',
     learnMore:'Network capacity is limited. In this educational model, datagrams exceeding the rolling-window admission budget are dropped immediately. Real networks may also use buffers and queues, but this simulation does not model those mechanisms.',
-    evidence: evidence('udp-network-congestion','Incoming traffic is causing network packet loss','server','warning',),
+    evidence: evidence('udp-network-congestion','Incoming traffic is causing network packet loss','router','warning',),
   },
 
   disruptedClient: {

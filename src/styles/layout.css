@@ -912,6 +912,12 @@
   stroke: var(--color-warning);
 }
 
+.network-device--router.is-under-pressure .network-device__card,
+.network-device--router.is-unresponsive .network-device__card {
+  stroke: var(--color-warning);
+  stroke-width: 3;
+}
+
 .network-device--server.is-recovering .network-device__card,
 .network-device--server.is-protected .network-device__card {
   stroke: var(--color-success);
@@ -929,9 +935,30 @@
   font-weight: 700;
 }
 
+.network-device--server .network-device__status.is-compact {
+  font-size: 9px;
+  letter-spacing: -0.01em;
+}
+
 .network-device.is-waiting .network-device__status,
-.network-device--server.is-under-pressure .network-device__status {
+.network-device--server.is-under-pressure .network-device__status,
+.network-device--router.is-under-pressure .network-device__status,
+.network-device--router.is-unresponsive .network-device__status {
   fill: var(--color-warning);
+}
+
+.network-device--router.is-under-pressure .network-device__state-dot,
+.network-device--router.is-unresponsive .network-device__state-dot {
+  fill: var(--color-warning);
+}
+
+.network-device--router.is-recovering .network-device__card {
+  stroke: var(--color-success);
+}
+
+.network-device--router.is-recovering .network-device__state-dot,
+.network-device--router.is-recovering .network-device__status {
+  fill: var(--color-success);
 }
 
 .network-device.is-hinted .network-device__status {
@@ -949,6 +976,230 @@
 
 .network-device--resolver.is-dnssec-enabled .network-device__status {
   fill: var(--color-success);
+}
+
+.hosted-webpage {
+  pointer-events: none;
+}
+
+.hosted-webpage__frame {
+  fill: var(--color-surface-primary);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
+.hosted-webpage__toolbar {
+  fill: var(--color-surface-nested);
+}
+
+.hosted-webpage__address-bar {
+  fill: var(--background);
+}
+
+.hosted-webpage__control--close {
+  fill: var(--color-danger);
+}
+
+.hosted-webpage__control--minimize {
+  fill: var(--color-warning);
+}
+
+.hosted-webpage__control--maximize {
+  fill: var(--color-success);
+}
+
+.hosted-webpage__address {
+  fill: var(--color-text-muted);
+  font-size: 7px;
+  font-weight: 650;
+}
+
+.hosted-webpage__shield {
+  fill: none;
+  stroke: var(--color-success);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.hosted-webpage__title,
+.hosted-webpage__error-code,
+.hosted-webpage__error-title {
+  fill: var(--text);
+  font-weight: 800;
+}
+
+.hosted-webpage__title {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hosted-webpage__subtitle,
+.hosted-webpage__error-detail {
+  fill: var(--color-text-muted);
+  font-size: 8px;
+  font-weight: 650;
+}
+
+.hosted-webpage__error {
+  display: none;
+}
+
+.hosted-webpage__error-code {
+  fill: var(--color-warning);
+  font-size: 20px;
+}
+
+.hosted-webpage__error-title {
+  font-size: 11px;
+}
+
+.hosted-webpage.is-unavailable .hosted-webpage__normal {
+  display: none;
+}
+
+.hosted-webpage.is-unavailable .hosted-webpage__error {
+  display: block;
+}
+
+.hosted-webpage.is-unavailable .hosted-webpage__frame {
+  stroke: var(--color-warning);
+}
+
+.hosted-webpage-connection path {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
+.hosted-webpage-connection.is-unavailable path {
+  stroke: var(--color-warning);
+}
+
+.network-bandwidth-meter {
+  pointer-events: none;
+}
+
+.network-bandwidth-meter__panel {
+  fill: var(--color-surface-primary);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+}
+
+.network-bandwidth-meter__title,
+.network-bandwidth-meter__value,
+.network-bandwidth-meter__status {
+  pointer-events: none;
+}
+
+.network-bandwidth-meter__title {
+  fill: var(--text);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.network-bandwidth-meter__value {
+  fill: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.network-bandwidth-meter__status {
+  fill: var(--color-text-muted);
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.network-bandwidth-meter__track {
+  fill: var(--color-surface-nested);
+}
+
+.network-bandwidth-meter__fill {
+  fill: var(--accent);
+  transition: width 160ms ease, fill 160ms ease;
+}
+
+.network-bandwidth-meter[data-tone="warning"] .network-bandwidth-meter__fill,
+.network-bandwidth-meter[data-tone="warning"] .network-bandwidth-meter__status {
+  fill: var(--color-warning);
+}
+
+.network-bandwidth-meter[data-tone="success"] .network-bandwidth-meter__fill,
+.network-bandwidth-meter[data-tone="success"] .network-bandwidth-meter__status {
+  fill: var(--color-success);
+}
+
+.tcp-backlog {
+  pointer-events: bounding-box;
+}
+
+.tcp-backlog__panel {
+  fill: var(--color-surface-primary);
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+  transition: stroke 160ms ease, fill 160ms ease;
+}
+
+.tcp-backlog.investigable:hover .tcp-backlog__panel,
+.tcp-backlog.investigable:focus .tcp-backlog__panel,
+.tcp-backlog.investigable.is-selected .tcp-backlog__panel {
+  fill: var(--color-surface-hover);
+  stroke: var(--accent-bright);
+}
+
+.tcp-backlog__title,
+.tcp-backlog__count,
+.tcp-backlog__slot text {
+  fill: var(--text);
+  pointer-events: none;
+}
+
+.tcp-backlog__title {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.tcp-backlog__count {
+  fill: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.tcp-backlog__slot rect {
+  fill: var(--background);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+  transition: fill 160ms ease, stroke 160ms ease;
+}
+
+.tcp-backlog__slot.is-occupied rect {
+  fill: var(--color-accent-surface);
+  stroke: var(--accent-bright);
+}
+
+.tcp-backlog.is-under-pressure .tcp-backlog__panel,
+.tcp-backlog.is-under-pressure .tcp-backlog__slot.is-occupied rect {
+  stroke: var(--color-warning);
+}
+
+.tcp-backlog.is-under-pressure .tcp-backlog__count,
+.tcp-backlog.is-under-pressure .tcp-backlog__slot.is-occupied text {
+  fill: var(--color-warning);
+}
+
+.tcp-backlog__slot text {
+  font-size: 8px;
+  font-weight: 750;
+}
+
+.tcp-backlog__clock circle,
+.tcp-backlog__clock path {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 
 .network-packet .network-packet__body {
@@ -979,7 +1230,8 @@
   stroke-width: 1.8;
 }
 
-.network-packet.is-client-bound .network-packet__body {
+.network-packet.is-client-bound .network-packet__body,
+.network-packet.is-response-packet .network-packet__body {
   fill: rgba(18, 47, 57, 0.96);
   stroke: var(--color-success);
 }
@@ -1296,14 +1548,31 @@
 }
 
 .investigation-panel > .section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--color-border);
+}
+
+.investigation-panel #investigation-title {
+  min-width: 0;
+  margin: 0;
+  align-items: flex-start;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.investigation-panel #investigation-title .heading-icon {
+  margin-top: 0.15em;
 }
 
 .investigation-facts {
   display: grid;
   gap: 0.5rem;
-  margin-block: 1.25rem 0;
+  margin-block: var(--space-4) 0;
   padding: var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
@@ -1311,33 +1580,48 @@
 }
 
 .investigation-facts div {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  line-height: 1.35;
 }
 
 .investigation-facts dd {
   margin: 0;
   font-weight: 700;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
-.investigation-section + .investigation-section,
+.investigation-panel > .section-heading + .investigation-section,
+.investigation-facts + .investigation-section,
 .investigation-more,
 .investigation-more + .investigation-section {
-  margin-top: 1.25rem;
+  margin-top: var(--space-5);
 }
 
 .investigation-section {
-  padding-top: var(--space-1);
+  padding-top: 0;
 }
 
 .investigation-section + .investigation-section {
-  padding-top: var(--space-4);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--color-border);
 }
 
 .investigation-section h3 {
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-3);
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.investigation-section p,
+.investigation-more p {
+  font-size: 0.98rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .investigation-more summary {
@@ -1358,11 +1642,11 @@
 }
 
 .investigation-more p {
-  margin-top: 0.75rem;
+  margin-top: var(--space-3);
 }
 
-.investigation-section button {
-  margin-top: 1rem;
+.investigation-evidence-action > .collect-evidence {
+  margin-top: 0;
 }
 
 .investigation-close {

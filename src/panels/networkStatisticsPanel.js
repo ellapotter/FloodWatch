@@ -11,7 +11,7 @@ export function createNetworkStatisticsPanel(statistics) {
   section.innerHTML = `
     <h2 id="statistics-title">Network Statistics</h2>
     <p class="statistics-simulation-note">
-      <strong>Simulation note:</strong> Timing, traffic rates, capacity limits, and statistics are simplified and scaled for educational purposes. They do not represent real-world network performance or operational thresholds.
+      <strong>Simulation note:</strong> All statistics are simplified and scaled for educational purposes.
     </p>
     <dl class="statistics-list"></dl>
   `;

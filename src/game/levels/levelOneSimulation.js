@@ -58,6 +58,21 @@ export class LevelOneSimulation extends TrafficSimulation {
 
   getState() {
     const visibleClients = this.getVisibleClients();
+    const pendingConnections = this.backlog.map((entry) => ({
+      clientId: entry.clientId,
+      clientLabel: entry.clientLabel,
+      isAttack: entry.isAttack,
+    }));
+    const attackClient = this.activeClients.get(this.compromisedSessionId);
+    const displayedPendingConnections = this.serverShutdown
+      ? Array.from({ length: this.backlogCapacity }, () => ({
+        clientId: attackClient?.id ?? this.compromisedSessionId,
+        clientLabel: attackClient?.label
+          ?? pendingConnections.find((entry) => entry.isAttack)?.clientLabel
+          ?? 'Attack Client',
+        isAttack: true,
+      }))
+      : pendingConnections;
     const displayedPendingHalfOpenConnections = this.serverShutdown ? this.backlogCapacity : this.backlog.length;
     return {
       isPlaying: this.isPlaying,
@@ -77,6 +92,8 @@ export class LevelOneSimulation extends TrafficSimulation {
       serverShutdown: this.serverShutdown,
       recoveryComplete: this.recoveryComplete,
       pendingHalfOpenConnections: this.backlog.length,
+      pendingConnections,
+      displayedPendingConnections,
       displayedPendingHalfOpenConnections,
       backlogCapacity: this.backlogCapacity,
       completedHandshakes: this.completedHandshakes,
@@ -296,6 +313,7 @@ export class LevelOneSimulation extends TrafficSimulation {
     }
     this.backlog.push({
       clientId,
+      clientLabel: this.activeClients.get(clientId)?.label ?? 'Client',
       isAttack,
       expiresAt: this.simulationTime + this.configuration.pendingConnectionTimeout,
     });
