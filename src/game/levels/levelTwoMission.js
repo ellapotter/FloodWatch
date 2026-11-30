@@ -40,7 +40,8 @@ export function createLevelTwoNetworkSimulation(options) {
 }
 
 export function formatLevelTwoBandwidth(state) {
-    return `${(state?.bandwidthPercent ?? 0).toFixed(0)}% of ${state?.networkCapacityKbps ?? levelTwoSimulation.capacityKbps} kbps`;
+    const displayedPercent = Math.min(100, Math.max(0, state?.bandwidthPercent ?? 0));
+    return `${displayedPercent.toFixed(0)}% of ${state?.networkCapacityKbps ?? levelTwoSimulation.capacityKbps} kbps`;
 }
 
 export function getLevelTwoBandwidthStatus(state) {
@@ -119,7 +120,7 @@ export function getLevelTwoInvestigation(selection, state) {
             {
                 objectId: selection.router?.id ?? selection.objectId ?? 'network-router',
                 dynamicFacts: [
-                    ['Bandwidth demand', `${(state?.bandwidthPercent ?? 0).toFixed(0)}%`],
+                    ['Bandwidth demand', `${Math.min(100, Math.max(0, state?.bandwidthPercent ?? 0)).toFixed(0)}%`],
                     ['Dropped packets', state?.droppedPackets ?? 0],
                 ],
             },

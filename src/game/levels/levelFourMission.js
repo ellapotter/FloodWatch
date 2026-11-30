@@ -50,7 +50,8 @@ export const levelFourSimulation = Object.freeze({
 });
 
 export function formatLevelFourBandwidth(state) {
-  return `${(state?.bandwidthPercent ?? 0).toFixed(0)}% of ${state?.networkCapacityKbps ?? levelFourSimulation.capacityKbps} kbps`;
+  const displayedPercent = Math.min(100, Math.max(0, state?.bandwidthPercent ?? 0));
+  return `${displayedPercent.toFixed(0)}% of ${state?.networkCapacityKbps ?? levelFourSimulation.capacityKbps} kbps`;
 }
 
 export function getLevelFourBandwidthStatus(state) {
