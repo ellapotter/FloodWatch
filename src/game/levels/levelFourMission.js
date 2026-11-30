@@ -230,6 +230,6 @@ export const levelFourMission = defineNetworkMission({
   completion: {
     defenseName: 'Upstream DNS Response Filtering',
     nextMissionId: 'final-mission',
-    continueLabel: 'Continue to Final Mission',
+    continueLabel: 'Continue to Final Knowledge Challenge',
   },
 });

@@ -50,10 +50,10 @@ export const missions = [
     id: 'final-mission',
     route: 'final',
     level: 5,
-    title: 'Final Mission',
+    title: 'Final Knowledge Challenge',
     description:
-      'Use what you learned to identify and defend against multiple attacks.',
-    isFinal: true,
+      'Test your knowledge of networking fundamentals, attack behavior, identification, and mitigations.',
+    kind: 'quiz',
   },
 ];
 
@@ -80,26 +80,24 @@ export function findMissionDefinition(missionId) {
 
 // Returns the level name displayed on mission cards and placeholder pages.
 export function getMissionDisplayTitle(mission) {
-  return mission.isFinal
-    ? 'Final Mission'
-    : `Level ${levelNames[mission.level - 1]}`;
+  if (mission.kind === 'quiz') return mission.title;
+  return `Level ${levelNames[mission.level - 1]}`;
 }
 
 export function getMissionCardTitle(mission) {
-  return mission.isFinal
-    ? getMissionDisplayTitle(mission)
-    : `Level ${mission.level}: ${mission.title}`;
+  if (mission.kind === 'quiz') return mission.title;
+  return `Level ${mission.level}: ${mission.title}`;
 }
 
 // Keeps mission-specific details hidden until the player completes the mission.
 export function getMissionCardPresentation(mission, status) {
   const completed = status === 'Completed';
   return {
-    title: completed
+    title: completed || mission.kind === 'quiz'
       ? getMissionCardTitle(mission)
       : getMissionDisplayTitle(mission),
     description: completed ? mission.description : '',
-    icon: completed
+    icon: completed || (mission.kind === 'quiz' && status === 'Available')
       ? missionIconMappings[mission.id]
       : status === 'Locked'
         ? 'lock'
@@ -115,7 +113,8 @@ export function createMissionCardPanel(mission, status) {
   const buttonLabel = status === 'Completed' ? 'Replay' : 'Play';
   const presentation = getMissionCardPresentation(mission, status);
 
-  article.className = `mission-card mission-card--${status.toLowerCase()}${mission.isFinal ? ' mission-card--final' : ''}`;
+  article.className = `mission-card mission-card--${status.toLowerCase()}`;
+  if (mission.kind === 'quiz') article.classList.add('mission-card--quiz');
   article.dataset.status = status;
   article.innerHTML = `
     <div class="mission-card__header">
@@ -124,7 +123,9 @@ export function createMissionCardPanel(mission, status) {
     </div>
     <h3>${presentation.title}</h3>
     ${
-      isCompleted
+      mission.kind === 'quiz'
+        ? `<p>${mission.description}</p>`
+        : isCompleted
         ? `<p>${presentation.description}</p>`
         : isLocked
           ? '<p class="mission-card__locked-note">Complete earlier missions to unlock.</p>'
@@ -225,11 +226,17 @@ export function resetProgress() {
 export function getMissionStatus(mission, progress) {
   if (progress.completedMissionIds.includes(mission.id)) return 'Completed';
   if (progress.allLevelsUnlocked === true) return 'Available';
+  if (mission.kind === 'quiz') {
+    const requiredMissionIds = ['syn-flood', 'udp-flood', 'http-flood', 'dns-amplification'];
+    return requiredMissionIds.every((id) => progress.completedMissionIds.includes(id))
+      ? 'Available'
+      : 'Locked';
+  }
   if (mission.level === 1) return 'Available';
 
   const requiredMissions = missions.filter(
     (requiredMission) =>
-      requiredMission.level < mission.level && !requiredMission.isFinal,
+      requiredMission.level < mission.level,
   );
   const requirementsComplete = requiredMissions.every((requiredMission) =>
     progress.completedMissionIds.includes(requiredMission.id),

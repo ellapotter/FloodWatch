@@ -129,7 +129,7 @@ export const helpSectionIconMappings = Object.freeze({
   controls: 'settings',
   fundamentals: 'network',
   communication: 'network',
-  'dos-ddos': 'triangle-alert',
+  dos: 'triangle-alert',
 });
 
 export const settingsIconMappings = Object.freeze({

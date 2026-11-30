@@ -4,6 +4,7 @@ import './styles/layout.css';
 
 import { renderHelpPage } from './pages/helpPage.js';
 import { renderHomePage } from './pages/homePage.js';
+import { renderFinalQuizPage } from './pages/finalQuizPage.js';
 import { renderMissionPage } from './pages/missionPage.js';
 import { renderSettingsPage } from './pages/settingsPage.js';
 import { findMissionByRoute } from './panels/missionCardPanel.js';
@@ -16,6 +17,7 @@ const auxiliaryRoutes = new Set(['help', 'settings']);
 
 const routes = {
   home: renderHomePage,
+  final: renderFinalQuizPage,
 };
 
 // Reads the requested page from the URL; defaults to the home page.
@@ -55,7 +57,11 @@ function renderCurrentRoute() {
   } else if (route.startsWith('mission/')) {
     const missionRoute = route.replace('mission/', '');
     const mission = findMissionByRoute(missionRoute);
-    page = mission ? renderMissionPage(mission.id) : renderHomePage();
+    page = mission?.kind === 'quiz'
+      ? renderFinalQuizPage()
+      : mission
+        ? renderMissionPage(mission.id)
+        : renderHomePage();
   } else {
     page = routes[route]?.() ?? renderHomePage();
   }

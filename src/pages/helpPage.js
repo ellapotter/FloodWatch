@@ -1,4 +1,5 @@
 import { createNavigationPanel } from '../panels/navigationPanel.js';
+import { loadProgress } from '../panels/missionCardPanel.js';
 import { networkGlossaryById } from '../glossary/networkGlossary.js';
 import { createIcon, decorateHeading, gameFlowIconMappings } from '../icons/iconSystem.js';
 
@@ -8,7 +9,7 @@ const steps = [
   ['Collect Evidence', 'Save important observations from the Investigation panel. Evidence helps explain what is happening on the network.'],
   ['Report Attack', 'Use your observations and evidence to select the attack that best matches the behavior. Incorrect answers provide feedback and can be retried.'],
   ['Mitigate', 'After identifying the attack, choose an appropriate defense. Incorrect defenses also provide feedback and can be retried.'],
-  ['Complete', 'Finish the mission after the network has been defended. Missions must be completed in order, and the final mission unlocks after Levels One through Four.'],
+  ['Complete', 'Finish the mission after the network has been defended. Missions must be completed in order.'],
 ];
 
 const controls = [
@@ -34,12 +35,51 @@ const fundamentals = [
   ['Connection', 'A communication link established between two devices or applications so they can exchange information. Some types of communication, such as TCP, require a connection to be established first.', 'network'],
 ];
 
+export const helpAttackEntries = Object.freeze([
+  Object.freeze({
+    missionId: 'syn-flood',
+    level: 1,
+    title: 'SYN Flood',
+    icon: 'shield-alert',
+    description: 'A SYN flood sends many TCP connection requests without completing the final handshake step. The incomplete connections can fill the server’s pending connection backlog and prevent legitimate clients from connecting.',
+  }),
+  Object.freeze({
+    missionId: 'udp-flood',
+    level: 2,
+    title: 'UDP Flood',
+    icon: 'send',
+    description: 'A UDP flood sends a large volume of UDP datagrams directly toward a target. When the traffic exceeds the available bandwidth, legitimate packets may be delayed or dropped.',
+  }),
+  Object.freeze({
+    missionId: 'http-flood',
+    level: 3,
+    title: 'HTTP Flood',
+    icon: 'globe',
+    description: 'An HTTP flood repeatedly sends valid-looking website requests that consume the web server’s processing resources. The growing workload can delay legitimate requests and make the server unresponsive.',
+  }),
+  Object.freeze({
+    missionId: 'dns-amplification',
+    level: 4,
+    title: 'DNS Amplification',
+    icon: 'network',
+    description: 'A DNS amplification attack sends spoofed queries that make DNS resolvers direct larger responses toward a victim. The amplified response traffic can overwhelm the victim’s bandwidth and disrupt legitimate communication.',
+  }),
+]);
+
+export function isHelpAttackUnlocked(entry, progress) {
+  return progress?.completedMissionIds?.includes(entry.missionId) ?? false;
+}
+
+export function getHelpAttackTitle(entry, progress) {
+  return isHelpAttackUnlocked(entry, progress) ? entry.title : `Attack ${entry.level}`;
+}
+
 const topics = [
   ['getting-started', 'Getting Started', 'book-open'],
   ['game-controls', 'Game Controls', 'settings'],
   ['network-basics', 'Network Basics', 'network'],
   ['network-communication', 'Network Communication', 'send'],
-  ['dos-ddos', 'DoS & DDoS Attacks', 'shield-alert'],
+  ['dos', 'DoS Attacks', 'shield-alert'],
 ];
 
 function topicShell(id, title) {
@@ -225,10 +265,36 @@ function createCommunication() {
   return article;
 }
 
-function createAttacks() {
-  const article = topicShell('dos-ddos', 'Introduction to Denial of Service Attacks');
-  article.insertAdjacentHTML('beforeend', '<section class="help-attack-intro"><span class="help-card-icon" aria-hidden="true"></span><p><strong>Denial of Service</strong>: An attack that tries to make a website or service unavailable to normal users, often by overwhelming it with too much traffic.</p></section>');
+function createAttacks(progress = loadProgress()) {
+  const article = topicShell('dos', 'Denial of Service Attacks');
+  article.insertAdjacentHTML('beforeend', `
+    <section class="help-attack-intro">
+      <span class="help-card-icon" aria-hidden="true"></span>
+      <p><strong>Denial of Service (DoS)</strong>: An attack that tries to make a website or service unavailable to normal users by exhausting a limited network or server resource.</p>
+    </section>
+    <section class="help-content-section" aria-labelledby="help-attacks-title">
+      <h3 id="help-attacks-title">Attacks Covered in FloodWatch</h3>
+      <dl class="help-card-grid help-attack-grid"></dl>
+    </section>
+  `);
   article.querySelector('.help-card-icon').append(createIcon('shield-alert', { size: 24 }));
+  const list = article.querySelector('.help-attack-grid');
+  helpAttackEntries.forEach((entry) => {
+    const unlocked = isHelpAttackUnlocked(entry, progress);
+    const card = document.createElement('div');
+    const heading = document.createElement('dt');
+    const description = document.createElement('dd');
+    card.className = `help-info-card help-attack-card ${unlocked ? 'is-unlocked' : 'is-locked'}`;
+    heading.append(
+      createIcon(unlocked ? entry.icon : 'lock', { size: 19 }),
+      document.createTextNode(getHelpAttackTitle(entry, progress)),
+    );
+    description.textContent = unlocked
+      ? entry.description
+      : `Complete Level ${entry.level} to unlock this description.`;
+    card.append(heading, description);
+    list.append(card);
+  });
   return article;
 }
 
@@ -237,7 +303,7 @@ const renderers = {
   'game-controls': createGameControls,
   'network-basics': createNetworkBasics,
   'network-communication': createCommunication,
-  'dos-ddos': createAttacks,
+  dos: createAttacks,
 };
 
 export function renderHelpPage({ returnRoute = null } = {}) {
