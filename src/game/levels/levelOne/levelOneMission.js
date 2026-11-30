@@ -12,7 +12,7 @@ import {
   getPacketFacts,
   networkSimulationTiming,
   resolveNetworkSelection,
-} from '../gameEngine.js';
+} from '../../gameEngine.js';
 import { LevelOneSimulation } from './levelOneSimulation.js';
 import {
   levelOneInvestigationContent as content,

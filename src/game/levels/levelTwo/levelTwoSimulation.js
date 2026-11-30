@@ -1,4 +1,4 @@
-import { TrafficSimulation } from '../trafficSimulation.js';
+import { TrafficSimulation } from '../../trafficSimulation.js';
 
 export class LevelTwoSimulation extends TrafficSimulation {
     getPacketIdPrefix() { return 'udp-packet'; }

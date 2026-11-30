@@ -1,7 +1,7 @@
-import { levelOneMission } from '../game/levels/levelOneMission.js';
-import { levelTwoMission } from '../game/levels/levelTwoMission.js';
-import { levelThreeMission } from '../game/levels/levelThreeMission.js';
-import { levelFourMission } from '../game/levels/levelFourMission.js';
+import { levelOneMission } from '../game/levels/levelOne/levelOneMission.js';
+import { levelTwoMission } from '../game/levels/levelTwo/levelTwoMission.js';
+import { levelThreeMission } from '../game/levels/levelThree/levelThreeMission.js';
+import { levelFourMission } from '../game/levels/levelFour/levelFourMission.js';
 import {
   createIcon,
   decorateHeading,

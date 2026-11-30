@@ -6,7 +6,7 @@ import {
   defineNetworkMission,
   getPacketFacts,
   networkSimulationTiming,
-} from '../gameEngine.js';
+} from '../../gameEngine.js';
 
 import { LevelTwoSimulation } from './levelTwoSimulation.js';
 

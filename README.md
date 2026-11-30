@@ -62,7 +62,7 @@ FloodWatch/
 │   │   ├── gameEngine.js # Shared mission, evidence, and choice state
 │   │   ├── trafficSimulation.js # Shared traffic clock and packet playback
 │   │   ├── finalQuizContent.js  # Final quiz questions and scoring
-│   │   └── levels/       # Level simulations, configuration, and educational content
+│   │   └── levels/       # One folder per level with its simulation, mission, and content
 │   ├── pages/            # Route-level page assembly and mission coordination
 │   ├── styles/           # Global, layout, and glossary styles
 │   └── main.js           # Application entry point and hash router

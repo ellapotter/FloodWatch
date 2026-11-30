@@ -1,4 +1,4 @@
-import { TrafficSimulation } from '../trafficSimulation.js';
+import { TrafficSimulation } from '../../trafficSimulation.js';
 
 /**
  * Runs the Level 1 TCP handshake, backlog, and SYN flood behavior.
