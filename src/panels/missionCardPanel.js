@@ -1,6 +1,7 @@
 import { levelOneMission } from '../game/levels/levelOneMission.js';
 import { levelTwoMission } from '../game/levels/levelTwoMission.js';
 import { levelThreeMission } from '../game/levels/levelThreeMission.js';
+import { levelFourMission } from '../game/levels/levelFourMission.js';
 import {
   createIcon,
   decorateHeading,
@@ -42,7 +43,8 @@ export const missions = [
     level: 4,
     title: 'DNS Amplification',
     description:
-      'Learn how DNS responses can be redirected to overwhelm a target.',
+      'Learn how amplified DNS responses can overwhelm a network.',
+    definition: levelFourMission,
   },
   {
     id: 'final-mission',

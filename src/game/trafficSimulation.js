@@ -244,7 +244,7 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
       slotIndex: source.slotIndex ?? destination.slotIndex,
       visualLaneOffset: ((this.packetSequence - 1) % 3 - 1) * 4,
       startedAt: this.simulationTime,
-      duration: this.configuration.packetDuration,
+      duration: metadata.duration ?? this.configuration.packetDuration,
       animate: metadata.animate !== false,
     };
     this.activePackets.set(packet.id, packet);
@@ -296,7 +296,12 @@ export class TrafficSimulation extends EventDrivenNetworkSimulation {
       destinationId: packet.destination.id,
       sourceLabel: packet.sourceLabel,
       destinationLabel: packet.destinationLabel,
+      sourceX: packet.source.x,
+      sourceY: packet.source.y,
+      destinationX: packet.destination.x,
+      destinationY: packet.destination.y,
       visualLaneOffset: packet.visualLaneOffset,
+      duration: packet.duration,
       direction: toServer ? 'client-to-server' : 'server-to-client',
       usesSynCookie: false,
       willBeBlocked: false,

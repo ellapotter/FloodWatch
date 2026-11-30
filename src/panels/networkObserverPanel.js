@@ -35,6 +35,32 @@ export function getClientPresentation(client, showHints = false, statusLabels = 
 }
 
 export function getPacketVisualPosition(packet, diagram) {
+  if (packet.endpointRouting) {
+    const rawProgress = Math.max(0, packet.progress ?? 0);
+    const progress = Math.min(
+      packet.willBeFiltered
+        ? 0.7
+        : packet.willBeBlocked || packet.willBeDropped
+          ? 0.82
+          : 1,
+      rawProgress,
+    );
+    const deltaX = packet.destinationX - packet.sourceX;
+    const deltaY = packet.destinationY - packet.sourceY;
+    const distance = Math.hypot(deltaX, deltaY) || 1;
+    const unitX = deltaX / distance;
+    const unitY = deltaY / distance;
+    const endpointInset = Math.min(70, distance / 4);
+    const sourceX = packet.sourceX + unitX * endpointInset;
+    const sourceY = packet.sourceY + unitY * endpointInset;
+    const destinationX = packet.destinationX - unitX * endpointInset;
+    const destinationY = packet.destinationY - unitY * endpointInset;
+    const laneOffset = packet.visualLaneOffset ?? 0;
+    return {
+      x: sourceX + (destinationX - sourceX) * progress - unitY * laneOffset,
+      y: sourceY + (destinationY - sourceY) * progress + unitX * laneOffset,
+    };
+  }
   const client = diagram.clients[packet.slotIndex];
   if (!client) return { x: packet.x, y: packet.y };
   const progress = Math.min(
@@ -62,7 +88,11 @@ export function getPacketVisualPosition(packet, diagram) {
 // Describes the diagram without revealing mission-specific behavior or attack clues.
 export function getNetworkDiagramDescription(diagram) {
   const clientCount = diagram.clients.length;
-  return `Interactive network diagram with ${clientCount} client${clientCount === 1 ? '' : 's'} and one server. Select a device or packet to investigate.`;
+  const resolverCount = diagram.resolvers?.length ?? 0;
+  const resolverDescription = resolverCount
+    ? `, ${resolverCount} DNS resolver${resolverCount === 1 ? '' : 's'},`
+    : '';
+  return `Interactive network diagram with ${clientCount} client${clientCount === 1 ? '' : 's'}${resolverDescription} and one server. Select a device or packet to investigate.`;
 }
 
 
@@ -75,6 +105,7 @@ export function createNetworkObserverPanel({
   shouldHintPacket = () => false,
   clientStatusLabels = {},
   getServerState = () => ({ statusLabel: 'Online' }),
+  getResolverState = () => ({ statusLabel: 'Resolving', validated: false }),
   blockOverlayLabel = '',
   attackPacketType = null,
   onStateChange,
@@ -155,6 +186,7 @@ export function createNetworkObserverPanel({
     observerStatusIndicator.textContent = statusIndicator.label;
   }
   const clientSlotElements = [];
+  const connectionPathElements = new Map();
   const packetElements = new Map();
   const blockOverlay = section.querySelector('.tcp-filter');
   blockOverlay.querySelector('.traffic-block-label').textContent = blockOverlayLabel;
@@ -176,6 +208,62 @@ export function createNetworkObserverPanel({
   });
   let showHints = hintsEnabled;
   let latestSimulationState = null;
+
+  if (diagram.connections) {
+    diagram.connections.forEach(({ sourceId, destinationId }) => {
+      const endpoints = [...diagram.clients, ...(diagram.resolvers ?? []), diagram.server];
+      const source = endpoints.find((endpoint) => endpoint.id === sourceId);
+      const destination = endpoints.find((endpoint) => endpoint.id === destinationId);
+      if (!source || !destination) return;
+      const deltaX = destination.x - source.x;
+      const horizontalDirection = Math.sign(deltaX) || 1;
+      const getHorizontalInset = (endpoint) => {
+        if (endpoint.id === diagram.server.id) return 80;
+        if ((diagram.resolvers ?? []).some((resolver) => resolver.id === endpoint.id)) {
+          return 67;
+        }
+        return 70;
+      };
+      const sourceInset = getHorizontalInset(source);
+      const destinationInset = getHorizontalInset(destination);
+
+      function createDirectionalPath(className, laneOffset, markerName, markerValue) {
+        const path = document.createElementNS(svgNamespace, 'path');
+        const startX = source.x + horizontalDirection * sourceInset;
+        const startY = source.y + laneOffset;
+        const endX = destination.x - horizontalDirection * destinationInset;
+        const endY = destination.y + laneOffset;
+        path.classList.add('connection-path', className);
+        path.setAttribute(
+          'd',
+          `M ${startX} ${startY} L ${endX} ${endY}`,
+        );
+        path.setAttribute(markerName, markerValue);
+        path.setAttribute('visibility', 'hidden');
+        linesGroup.append(path);
+        return path;
+      }
+
+      connectionPathElements.set(
+        `${sourceId}->${destinationId}`,
+        createDirectionalPath(
+          'connection-path--outbound',
+          -9,
+          'marker-end',
+          'url(#packet-arrow-forward)',
+        ),
+      );
+      connectionPathElements.set(
+        `${destinationId}->${sourceId}`,
+        createDirectionalPath(
+          'connection-path--inbound',
+          9,
+          'marker-start',
+          'url(#packet-arrow-reverse)',
+        ),
+      );
+    });
+  }
 
   // Applies mission-defined packet hints to the packet nodes already on screen.
   function updatePacketHints(state = latestSimulationState) {
@@ -236,8 +324,8 @@ export function createNetworkObserverPanel({
         client ? 'visible' : 'hidden',
       );
       if (slotElements.device.getAttribute('visibility') !== visibility) {
-        slotElements.outboundPath.setAttribute('visibility', visibility);
-        slotElements.inboundPath.setAttribute('visibility', visibility);
+        slotElements.outboundPath?.setAttribute('visibility', visibility);
+        slotElements.inboundPath?.setAttribute('visibility', visibility);
         slotElements.device.setAttribute('visibility', visibility);
       }
       const tabIndex = client ? '0' : '-1';
@@ -284,25 +372,29 @@ export function createNetworkObserverPanel({
   }
 
   diagram.clients.forEach((client, slotIndex) => {
-    const outboundPath = document.createElementNS(svgNamespace, 'path');
-    outboundPath.classList.add('connection-path', 'connection-path--outbound');
-    outboundPath.setAttribute(
-      'd',
-      `M ${client.x + 70} ${client.y - 9} L ${diagram.server.x - 80} ${diagram.server.y - 9}`,
-    );
-    outboundPath.setAttribute('marker-end', 'url(#packet-arrow-forward)');
-    outboundPath.setAttribute('visibility', 'hidden');
-    linesGroup.append(outboundPath);
+    let outboundPath = null;
+    let inboundPath = null;
+    if (!diagram.connections) {
+      outboundPath = document.createElementNS(svgNamespace, 'path');
+      outboundPath.classList.add('connection-path', 'connection-path--outbound');
+      outboundPath.setAttribute(
+        'd',
+        `M ${client.x + 70} ${client.y - 9} L ${diagram.server.x - 80} ${diagram.server.y - 9}`,
+      );
+      outboundPath.setAttribute('marker-end', 'url(#packet-arrow-forward)');
+      outboundPath.setAttribute('visibility', 'hidden');
+      linesGroup.append(outboundPath);
 
-    const inboundPath = document.createElementNS(svgNamespace, 'path');
-    inboundPath.classList.add('connection-path', 'connection-path--inbound');
-    inboundPath.setAttribute(
-      'd',
-      `M ${client.x + 70} ${client.y + 9} L ${diagram.server.x - 80} ${diagram.server.y + 9}`,
-    );
-    inboundPath.setAttribute('marker-start', 'url(#packet-arrow-reverse)');
-    inboundPath.setAttribute('visibility', 'hidden');
-    linesGroup.append(inboundPath);
+      inboundPath = document.createElementNS(svgNamespace, 'path');
+      inboundPath.classList.add('connection-path', 'connection-path--inbound');
+      inboundPath.setAttribute(
+        'd',
+        `M ${client.x + 70} ${client.y + 9} L ${diagram.server.x - 80} ${diagram.server.y + 9}`,
+      );
+      inboundPath.setAttribute('marker-start', 'url(#packet-arrow-reverse)');
+      inboundPath.setAttribute('visibility', 'hidden');
+      linesGroup.append(inboundPath);
+    }
 
     const device = document.createElementNS(svgNamespace, 'g');
     device.classList.add('network-device');
@@ -328,6 +420,37 @@ export function createNetworkObserverPanel({
       statusLabel: device.querySelector('.network-device__status'),
     };
   });
+
+  const resolverElements = (diagram.resolvers ?? []).map((resolver) => {
+    const device = document.createElementNS(svgNamespace, 'g');
+    device.classList.add('network-device', 'network-device--resolver', 'is-connected');
+    device.setAttribute('transform', `translate(${resolver.x} ${resolver.y})`);
+    device.innerHTML = `
+      <rect class="network-device__card" x="-62" y="-38" width="124" height="76" rx="8"></rect>
+      <g class="network-device__icon network-device__icon--resolver" aria-hidden="true">
+        <circle cx="0" cy="-15" r="13"></circle>
+        <path d="M-13-15h26M0-28c5 7 5 19 0 26M0-28c-5 7-5 19 0 26"></path>
+      </g>
+      <circle class="network-device__state-dot" cx="47" cy="-24" r="4"></circle>
+      <text class="network-device__label" y="14" text-anchor="middle" dominant-baseline="middle">${resolver.label}</text>
+      <text class="network-device__status" y="28" text-anchor="middle" dominant-baseline="middle">Resolving</text>
+    `;
+    device.investigationContext = { kind: 'resolver', resolver };
+    makeInvestigable(device, resolver.id, resolver.label);
+    devicesGroup.append(device);
+    return {
+      device,
+      statusLabel: device.querySelector('.network-device__status'),
+    };
+  });
+
+  function renderResolvers(state) {
+    const presentation = getResolverState(state);
+    resolverElements.forEach(({ device, statusLabel }) => {
+      device.classList.toggle('is-dnssec-enabled', presentation.validated === true);
+      statusLabel.textContent = presentation.statusLabel ?? 'Resolving';
+    });
+  }
 
   const serverDevice = document.createElementNS(svgNamespace, 'g');
   serverDevice.classList.add('network-device', 'network-device--server');
@@ -403,8 +526,12 @@ export function createNetworkObserverPanel({
     });
 
     clientSlotElements.forEach(({ outboundPath, inboundPath }) => {
-      outboundPath.classList.remove('is-active');
-      inboundPath.classList.remove('is-active');
+      outboundPath?.classList.remove('is-active');
+      inboundPath?.classList.remove('is-active');
+    });
+    new Set(connectionPathElements.values()).forEach((path) => {
+      path.classList.remove('is-active');
+      path.setAttribute('visibility', 'hidden');
     });
 
     packets.forEach((packet) => {
@@ -417,6 +544,10 @@ export function createNetworkObserverPanel({
           <rect class="network-packet__body" x="-56" y="-21" width="112" height="42" rx="8"></rect>
           <text class="network-packet__type" y="-7" text-anchor="middle" dominant-baseline="middle"></text>
           <text class="network-packet__route" y="9" text-anchor="middle" dominant-baseline="middle"></text>
+          <g class="network-packet__validation" transform="translate(47 -13)" aria-hidden="true">
+            <circle r="7"></circle>
+            <path d="M-3 0l2 2 4-5"></path>
+          </g>
         `;
         if (isPacketInvestigable(packet)) {
           makeInvestigable(element, packet.id, `${packet.type} packet`);
@@ -437,6 +568,7 @@ export function createNetworkObserverPanel({
       element.classList.toggle('is-server-bound', packet.direction === 'client-to-server');
       element.classList.toggle('is-client-bound', packet.direction === 'server-to-client');
       element.classList.toggle('uses-syn-cookie', packet.usesSynCookie === true);
+      element.classList.toggle('is-dnssec-validated', packet.dnssecValidated === true);
       element.classList.toggle('will-be-blocked', packet.willBeBlocked === true);
       element.classList.toggle(
         'is-attack-traffic',
@@ -452,10 +584,24 @@ export function createNetworkObserverPanel({
       element.querySelector('.network-packet__route').textContent =
         `${packet.sourceLabel} → ${packet.destinationLabel}`;
       const slotElements = clientSlotElements[packet.slotIndex];
-      const activePath = packet.direction === 'client-to-server'
+      const diagramClientId = diagram.clients[packet.slotIndex]?.id;
+      const sourcePathId = packet.sourceId.startsWith('dns-client-')
+        ? diagramClientId
+        : packet.sourceId;
+      const destinationPathId = packet.destinationId.startsWith('dns-client-')
+        ? diagramClientId
+        : packet.destinationId;
+      const activePath = connectionPathElements.get(
+        `${sourcePathId}->${destinationPathId}`,
+      ) ?? (packet.direction === 'client-to-server'
         ? slotElements?.outboundPath
-        : slotElements?.inboundPath;
+        : slotElements?.inboundPath);
+      const returnPath = connectionPathElements.get(
+        `${destinationPathId}->${sourcePathId}`,
+      );
       activePath?.classList.add('is-active');
+      activePath?.setAttribute('visibility', 'visible');
+      returnPath?.setAttribute('visibility', 'visible');
     });
   }
 
@@ -479,6 +625,7 @@ export function createNetworkObserverPanel({
       section.querySelector('.network-diagram').classList.toggle('is-paused', !state.isPlaying);
       renderClients(state);
       updatePacketHints(state);
+      renderResolvers(state);
       renderServer(state);
       onStateChange(state);
     },

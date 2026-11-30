@@ -581,6 +581,12 @@
   stroke: none;
 }
 
+.network-device__icon--resolver circle {
+  fill: none;
+  stroke: var(--color-accent-strong);
+  stroke-width: 2;
+}
+
 .network-device__state-dot {
   fill: var(--color-text-muted);
   stroke: rgba(255, 255, 255, 0.28);
@@ -640,11 +646,40 @@
   fill: var(--color-success);
 }
 
+.network-device--resolver.is-dnssec-enabled .network-device__state-dot {
+  fill: var(--color-success);
+}
+
+.network-device--resolver.is-dnssec-enabled .network-device__status {
+  fill: var(--color-success);
+}
+
 .network-packet .network-packet__body {
   fill: var(--color-surface-supporting);
   stroke: var(--accent-bright);
   stroke-width: 1.5;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.32));
+}
+
+.network-packet__validation {
+  display: none;
+  pointer-events: none;
+}
+
+.network-packet.is-dnssec-validated .network-packet__validation {
+  display: block;
+}
+
+.network-packet__validation circle {
+  fill: var(--color-success);
+}
+
+.network-packet__validation path {
+  fill: none;
+  stroke: var(--color-surface-primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 .network-packet.is-client-bound .network-packet__body {

@@ -229,10 +229,12 @@ export function defineNetworkMission({
   completion, // Completion information shown after the mission is finished
   clientStatusLabels, // Function that returns the status labels for clients in the network observer
   getServerState,
+  getResolverState,
   blockOverlayLabel = null,
   attackPacketType = null,
+  createDiagram = createClientServerDiagram,
 }) {
-  const diagram = createClientServerDiagram(diagramTitle);
+  const diagram = createDiagram(diagramTitle);
   const correctReport = getCorrectChoice(report);
   const correctMitigation = getCorrectChoice(mitigation);
   const configuredMitigation = Object.freeze({
@@ -263,6 +265,7 @@ export function defineNetworkMission({
         shouldHintPacket: hints.shouldHintPacket,
         clientStatusLabels,
         getServerState,
+        getResolverState,
         blockOverlayLabel,
         attackPacketType,
       });
@@ -290,6 +293,7 @@ export function createNetworkMissionRuntime({
   shouldHintPacket,
   clientStatusLabels,
   getServerState,
+  getResolverState,
   blockOverlayLabel = null,
   attackPacketType = null,
 }) {
@@ -305,6 +309,7 @@ export function createNetworkMissionRuntime({
     shouldHintPacket,
     clientStatusLabels,
     getServerState,
+    getResolverState,
     blockOverlayLabel,
     attackPacketType,
   });
