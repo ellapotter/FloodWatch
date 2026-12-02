@@ -55,6 +55,8 @@ export function createLevelThreeDiagram(title) {
       title: 'FloodWatch',
       subtitle: 'Network Defense Simulator',
       isUnavailable: (state) => state.serverShutdown === true,
+      investigationKind: 'web-application',
+      objectId: 'hosted-web-application',
     }),
     pendingConnectionBacklog: Object.freeze({
       x: 650,
@@ -83,6 +85,11 @@ export const shouldHintLevelThreePacket = levelThreeHints.shouldHintPacket;
 export function getLevelThreeInvestigation(selection, state) {
   // Queue pressure changes the explanation shown for the web server.
   if (!selection) return null;
+  if (selection.kind === 'web-application') {
+    return createInvestigationContext(content.webApplication, {
+      objectId: selection.objectId ?? 'hosted-web-application',
+    });
+  }
   if (selection.kind === 'server') {
     const definition = state?.serverProcessingQueue > 0 ? content.delayedRequests : content.server;
     return createInvestigationContext(definition, {

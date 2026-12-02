@@ -65,7 +65,13 @@ export const shouldHintLevelOnePacket = levelOneHints.shouldHintPacket;
 export function getLevelOneInvestigation(selection, state) {
   if (!selection) return null;
 
-  if (selection.kind === 'server' || selection.kind === 'backlog') return createInvestigationContext(content.webServer, { objectId: selection.kind, });
+  if (selection.kind === 'server') return createInvestigationContext(content.webServer, { objectId: selection.objectId ?? 'server' });
+
+  if (selection.kind === 'backlog') {
+    return createInvestigationContext(content.backlog, {
+      objectId: selection.objectId ?? 'tcp-backlog',
+    });
+  }
 
   if (selection.kind === 'client') {
     const client = selection.client;

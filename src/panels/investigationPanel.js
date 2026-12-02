@@ -62,6 +62,15 @@ export function createInvestigationPanel({ onCollectEvidence, onClose }) {
       section.querySelector('#investigation-title'),
       panelIconMappings.investigation,
     );
+    if (investigation.layer) {
+      const label = document.createElement('span');
+      label.className = 'investigation-layer';
+      label.textContent = investigation.layer;
+      section.querySelector('.section-heading').insertBefore(
+        label,
+        section.querySelector('.investigation-close'),
+      );
+    }
     setGlossaryText(section.querySelector('[data-content="details"]'), investigation.details);
     setGlossaryText(section.querySelector('[data-content="meaning"]'), investigation.meaning);
 

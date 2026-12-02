@@ -20,6 +20,14 @@ export const levelThreeInvestigationContent = Object.freeze({
     learnMore: 'Web applications use resources such as CPU time, memory, database connections, and request-processing capacity. When requests exceed that capacity, they wait and response times increase even if the network connection itself is not congested.',
     evidence: evidence('http-server-processing', 'Web server is using processing resources to handle HTTP requests', 'server'),
   },
+  webApplication: {
+    title: 'Web Application',
+    layer: 'Layer 7: Application',
+    details: 'This is the website hosted by the web server. HTTP operates at the application layer, which allows applications to exchange information over a network.',
+    meaning: "Normally, clients send HTTP requests to access its pages and receive responses containing the requested information. When too many requests arrive, the application may become overloaded and stop responding to legitimate users.",
+    learnMore: 'The application layer is Layer 7 of the OSI model and includes protocols such as HTTP and DNS. Web applications use HTTP to receive requests and return responses. Processing a request may require CPU time, memory, or access to a database. Therefore too many incoming HTTP requests can exceed the application\'s processing capacity, even when network bandwidth is still available. This can cause long loading times, timeouts, or errors such as 503 Service Unavailable.',
+    evidence: evidence('http-application-layer-overload', 'Website hosted by the web server.', 'server'),
+  },
   getRequest: {
     title: 'HTTP GET',
     details: 'This is an HTTP GET request traveling from a client to the web server. The client is requesting information from a specific web page.',

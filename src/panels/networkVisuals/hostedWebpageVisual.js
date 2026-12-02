@@ -1,5 +1,5 @@
 // Builds the small website preview used by the HTTP flood level.
-export function createHostedWebpageVisual({ diagram, webpageGroup, connectionGroup }) {
+export function createHostedWebpageVisual({ diagram, webpageGroup, connectionGroup, makeInvestigable }) {
   const config = diagram.hostedWebpage;
   if (!config) return () => {};
 
@@ -34,6 +34,15 @@ export function createHostedWebpageVisual({ diagram, webpageGroup, connectionGro
   webpageGroup.querySelector('.hosted-webpage__address').textContent = config.address;
   webpageGroup.querySelector('.hosted-webpage__title').textContent = config.title;
   webpageGroup.querySelector('.hosted-webpage__subtitle').textContent = config.subtitle;
+  webpageGroup.investigationContext = {
+    kind: config.investigationKind ?? 'web-application',
+    objectId: config.objectId ?? 'hosted-web-application',
+  };
+  makeInvestigable(
+    webpageGroup,
+    config.objectId ?? 'hosted-web-application',
+    config.title ?? 'web application',
+  );
 
   // The preview follows the same shutdown state as the server card.
   return function renderHostedWebpage(state) {

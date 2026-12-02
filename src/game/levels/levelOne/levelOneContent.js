@@ -50,6 +50,14 @@ export const levelOneInvestigationContent = Object.freeze({
     learnMore: null,
     evidence: evidence('server-connection-requests','Server handles connection requests from clients','server',),
   },
+  backlog: {
+    title: 'Pending TCP Connections',
+    layer: 'Layer 4: Transport',
+    details: "This is the web server's pending TCP connection backlog. It keeps track of connection requests that are waiting for the final step of the three-way handshake. When too many connections remain unfinished, the backlog can become full.",
+    meaning: 'TCP operates at the transport layer, which is responsible for communication between applications on different devices.',
+    learnMore: 'The transport layer is Layer 4 of the OSI model and includes protocols such as TCP and UDP. TCP uses a three-way handshake to establish reliable connections. When a server receives a SYN packet, it may temporarily store information about the unfinished connection while waiting for the final ACK.',
+    evidence: evidence('tcp-transport-backlog', "TCP connections are filling the server's transport-layer backlog.", 'server',),
+  },
   suspiciousClient: {
     title: 'Suspicious Client',
     details:'This client is sending many SYN packets toward the web server. The server is responding with a SYN-ACK, but the client is not sending the final ACK needed to complete the connections.',

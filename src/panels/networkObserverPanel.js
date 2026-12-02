@@ -282,11 +282,6 @@ export function createNetworkObserverPanel({
   let showHints = hintsEnabled;
   let latestSimulationState = null;
 
-  const renderHostedWebpage = createHostedWebpageVisual({
-    diagram,
-    webpageGroup: hostedWebpageGroup,
-    connectionGroup: hostedWebpageConnection,
-  });
   const renderBandwidthMeter = createBandwidthMeterVisual({
     diagram,
     meterGroup: bandwidthMeterGroup,
@@ -482,6 +477,13 @@ export function createNetworkObserverPanel({
     element.addEventListener('pointermove', showHoverHint);
     element.addEventListener('pointerleave', hideHoverHint);
   }
+
+  const renderHostedWebpage = createHostedWebpageVisual({
+    diagram,
+    webpageGroup: hostedWebpageGroup,
+    connectionGroup: hostedWebpageConnection,
+    makeInvestigable,
+  });
 
   diagram.clients.forEach((client, slotIndex) => {
     let outboundPath = null;

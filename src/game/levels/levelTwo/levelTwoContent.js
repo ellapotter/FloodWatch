@@ -49,10 +49,11 @@ export const levelTwoInvestigationContent = Object.freeze({
   },
 
   router: {
-    title: 'Router',
-    details: 'This router forwards UDP datagrams between the clients and the web server.',
-    meaning: 'Routers examine packet destination information and move traffic toward the next network device. In this network, client traffic passes through the router before it can reach the server.',
-    learnMore: 'A router has a limited amount of bandwidth and packet-processing capacity. When incoming traffic exceeds that capacity, the router may drop packets instead of forwarding them, disrupting communication even when the destination server is still available.',
+    title: 'Network Router',
+    layer: 'Layer 3: Network',
+    details: 'This router forwards packets between the clients and the web server. It examines their destination IP addresses to determine where they should go. All traffic in this simulation passes through this router before reaching the server.',
+    meaning: 'Routers primarily operate at the network layer, which is responsible for addressing and forwarding packets between networks. The router has a limited amount of traffic it can handle. When too many UDP datagrams arrive, the incoming connection can become overwhelmed, causing packets to be dropped.',
+    learnMore: 'The network layer is Layer 3 of the OSI model and uses the Internet Protocol (IP) to help packets reach their destinations. Routers examine destination IP addresses and forward packets toward the correct network. UDP itself operates at the transport layer, but a UDP flood can still overwhelm network-layer devices and the connections they use. When the incoming traffic exceeds the available capacity, legitimate packets may be delayed or dropped before reaching the server.',
     evidence: evidence('udp-router-forwarding', 'Router is forwarding UDP traffic between clients and the server', 'router'),
   },
 
@@ -74,11 +75,12 @@ export const levelTwoInvestigationContent = Object.freeze({
   },
 
   highTraffic: {
-    title: 'Network Congestion',
+    title: 'Network Router',
+    layer: 'Layer 3: Network',
     details:"The incoming UDP traffic is exceeding the network's available capacity, causing some datagrams to be dropped.",
     meaning:'When too many datagrams are sent toward a network, the link may not have enough capacity to carry all incoming traffic. This can disrupt legitimate clients.',
     learnMore:'Network capacity is limited. In this educational model, datagrams exceeding the rolling-window admission budget are dropped immediately. Real networks may also use buffers and queues, but this simulation does not model those mechanisms.',
-    evidence: evidence('udp-network-congestion','Incoming traffic is causing network packet loss','router','warning',),
+    evidence: evidence('udp-network-congestion', "Excessive UDP traffic is overwhelming the router's network connection and causing packet loss.", 'router','warning',),
   },
 
   disruptedClient: {

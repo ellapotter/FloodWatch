@@ -38,6 +38,16 @@ const fundamentals = [
   ['Connection', 'A communication link established between two devices or applications so they can exchange information. Some types of communication, such as TCP, require a connection to be established first.', 'network'],
 ];
 
+export const helpNetworkLayers = Object.freeze([
+  Object.freeze({ number: 7, name: 'Application', description: 'Provides network services used directly by applications, such as HTTP for websites and DNS for name lookups.' }),
+  Object.freeze({ number: 6, name: 'Presentation', description: 'Translates, formats, and encodes data so different systems can understand it.' }),
+  Object.freeze({ number: 5, name: 'Session', description: 'Creates, manages, and closes communication sessions between applications.' }),
+  Object.freeze({ number: 4, name: 'Transport', description: 'Handles end-to-end communication between applications. Protocols like TCP and UDP operate here.' }),
+  Object.freeze({ number: 3, name: 'Network', description: 'Uses logical addressing and routing to move packets between networks. IP and routers operate here.' }),
+  Object.freeze({ number: 2, name: 'Data Link', description: 'Handles communication across a local network link using frames and hardware addressing.' }),
+  Object.freeze({ number: 1, name: 'Physical', description: 'Transmits raw bits as electrical, wireless, or optical signals across the physical connection.' }),
+]);
+
 // Attack names and explanations stay hidden until their level is completed.
 export const helpAttackEntries = Object.freeze([
   Object.freeze({
@@ -82,6 +92,7 @@ const topics = [
   ['getting-started', 'Getting Started', 'book-open'],
   ['game-controls', 'Game Controls', 'settings'],
   ['network-basics', 'Network Basics', 'network'],
+  ['network-layers', 'Network Layers', 'layers'],
   ['network-communication', 'Network Communication', 'send'],
   ['dos', 'DoS Attacks', 'shield-alert'],
 ];
@@ -257,6 +268,45 @@ function createNetworkBasics() {
   return article;
 }
 
+function createNetworkLayers() {
+  const article = topicShell('network-layers', 'Network Layers');
+  article.insertAdjacentHTML('beforeend', `
+    <section class="help-content-section help-reading-width" aria-labelledby="network-layers-intro-title">
+      <h3 id="network-layers-intro-title">Understanding Network Layers</h3>
+      <p>Networks use layers to organize how information travels between devices. The OSI model divides network communication into seven layers, and each layer is responsible for a different part of the process. Understanding these layers makes it easier to see why different attacks affect different parts of a network.</p>
+    </section>
+    <section class="help-content-section help-osi-section" aria-labelledby="osi-reference-title">
+      <div class="help-section-heading">
+        <div><span class="help-section-kicker">Seven-layer reference</span><h3 id="osi-reference-title">OSI Model</h3></div>
+      </div>
+      <div class="help-osi-visual">
+        <aside class="help-osi-flow" aria-label="Data moves from user-facing protocols toward physical transmission">
+          <span>Top</span>
+          <strong>User-facing protocols</strong>
+          <span class="help-osi-flow__line" aria-hidden="true"></span>
+          <strong>Physical transmission</strong>
+          <span>Bottom</span>
+        </aside>
+        <ol class="help-osi-stack"></ol>
+      </div>
+      <p class="help-osi-caption">As information is sent, each layer contributes a different part of the communication process before the data crosses the physical connection.</p>
+    </section>
+  `);
+
+  const stack = article.querySelector('.help-osi-stack');
+  helpNetworkLayers.forEach((layer) => {
+    const item = document.createElement('li');
+    item.className = 'help-osi-layer';
+    item.setAttribute('aria-label', `Layer ${layer.number}: ${layer.name}. ${layer.description}`);
+    item.innerHTML = `
+      <span class="help-osi-layer__number" aria-hidden="true">${layer.number}</span>
+      <div><h4>${layer.name}</h4><p>${layer.description}</p></div>
+    `;
+    stack.append(item);
+  });
+  return article;
+}
+
 function createCommunication() {
   const article = topicShell('network-communication', 'Understanding Network Communication');
   article.insertAdjacentHTML('beforeend', `
@@ -306,6 +356,7 @@ const renderers = {
   'getting-started': createGettingStarted,
   'game-controls': createGameControls,
   'network-basics': createNetworkBasics,
+  'network-layers': createNetworkLayers,
   'network-communication': createCommunication,
   dos: createAttacks,
 };

@@ -158,6 +158,7 @@ export function createInvestigationContext(definition, { objectId, dynamicFacts 
     details: definition.details,
     meaning: definition.meaning,
     learnMore: definition.learnMore,
+    layer: definition.layer,
     dynamicFacts,
     evidence: definition.evidence
       ? { ...definition.evidence, objectId, available: true }

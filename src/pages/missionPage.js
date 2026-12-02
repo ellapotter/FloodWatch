@@ -44,6 +44,7 @@ function getInvestigationSignature(investigation) {
     details: investigation.details,
     meaning: investigation.meaning,
     learnMore: investigation.learnMore,
+    layer: investigation.layer,
     evidence: investigation.evidence,
   });
 }

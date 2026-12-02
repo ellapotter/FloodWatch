@@ -22,8 +22,9 @@ export const levelFourInvestigationContent = Object.freeze({
   },
   resolver: {
     title: 'DNS Resolver',
-    details: 'This is a DNS resolver. It receives DNS queries from clients and helps find the requested information about domain names.',
-    meaning: 'A DNS resolver processes DNS queries and returns responses to clients. If it already has the requested information stored in its cache, it may respond immediately. Otherwise, it may contact other DNS resolvers to find the information before returning a response.',
+    layer: 'Layer 7: Application',
+    details: 'This is a DNS resolver. It receives DNS queries from clients and helps find the requested information about domain names. DNS operates at the application layer.',
+    meaning: 'A DNS resolver processes DNS queries and returns responses to clients. If it already has the requested information stored in its cache, it may respond immediately. Otherwise, it may contact other DNS resolvers to find the information before returning a response. DNS operates at the application layer, which provides network services used by applications, including domain name lookups.',
     learnMore: 'A recursive DNS resolver helps locate DNS records by performing the necessary lookups. It may communicate with root, top-level domain, and authoritative DNS servers when the requested information is not cached. DNS caching helps reduce repeated lookups and network traffic. Some servers are restricted to authorized users, while open recursive servers accept queries from a wider range of sources.',
     evidence: evidence('dns-resolver', 'DNS resolver is processing queries and returning responses', 'resolver'),
   },

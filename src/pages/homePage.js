@@ -33,9 +33,8 @@ export function renderHomePage() {
       <section class="panel home-introduction" aria-labelledby="introduction-title">
         <h1 id="introduction-title">You are a Network Defender</h1>
         <p>
-          Your job is to monitor network traffic, identify attacks, and choose the right defense
-          to keep the web server available. Complete the missions in order while learning how
-          different denial-of-service attacks affect a network.
+          Your job is to monitor network traffic, collect evidence, identify attacks, and choose the right defense to keep the web server available. 
+          Complete the missions while learning how different denial-of-service attacks affect a network.
         </p>
       </section>
 
