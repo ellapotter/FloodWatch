@@ -106,7 +106,7 @@ export function getMissionCardPresentation(mission, status) {
 }
 
 // Creates a mission-selection card and enables it when the mission is available.
-export function createMissionCardPanel(mission, status) {
+export function createMissionCardPanel(mission, status, { onPlay = null } = {}) {
   const article = document.createElement('article');
   const isLocked = status === 'Locked';
   const isCompleted = status === 'Completed';
@@ -149,7 +149,8 @@ export function createMissionCardPanel(mission, status) {
     article
       .querySelector('.mission-card__action')
       .addEventListener('click', () => {
-        window.location.hash = `mission/${mission.route}`;
+        if (onPlay) onPlay(mission);
+        else window.location.hash = `mission/${mission.route}`;
       });
   }
 

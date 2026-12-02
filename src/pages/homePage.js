@@ -11,6 +11,10 @@ import {
   decorateHeading,
   gameFlowIconMappings,
 } from '../icons/iconSystem.js';
+import {
+  createWelcomeBriefingPanel,
+  hasViewedWelcomeBriefing,
+} from '../panels/welcomeBriefingPanel.js';
 
 // Summarizes the shared mission loop beside the mission cards.
 const gameSteps = [
@@ -22,7 +26,7 @@ const gameSteps = [
 ];
 
 // Builds the home page with mission cards, game steps, and saved progress.
-export function renderHomePage() {
+export function renderHomePage({ onReviewWelcomeHelp, onStartFirstMission } = {}) {
   const page = document.createElement('div');
   const main = document.createElement('main');
   const progress = loadProgress();
@@ -50,14 +54,39 @@ export function renderHomePage() {
         <ol class="game-flow">
           ${gameSteps.map(([title, description]) => `<li><span><strong>${title}</strong> – ${description}</span></li>`).join('')}
         </ol>
+        <button class="home-how-to-play button--secondary" type="button">How to Play</button>
       </section>
     </aside>
   `;
 
+  const startFirstMission = () => {
+    if (onStartFirstMission) onStartFirstMission();
+    else window.location.hash = 'mission/level-1';
+  };
+  const welcomeBriefing = createWelcomeBriefingPanel({
+    onReviewHelp() {
+      if (onReviewWelcomeHelp) onReviewWelcomeHelp();
+      else window.location.hash = 'help';
+    },
+    onStartMission: startFirstMission,
+  });
+  page.append(welcomeBriefing.element);
+
   const missionList = main.querySelector('.mission-list');
   missions.forEach((mission) => {
-    missionList.append(createMissionCardPanel(mission, getMissionStatus(mission, progress)));
+    const onPlay = mission.level === 1 && mission.kind !== 'quiz'
+      ? () => {
+          if (hasViewedWelcomeBriefing()) startFirstMission();
+          else welcomeBriefing.open();
+        }
+      : null;
+    missionList.append(createMissionCardPanel(
+      mission,
+      getMissionStatus(mission, progress),
+      { onPlay },
+    ));
   });
+  main.querySelector('.home-how-to-play').addEventListener('click', () => welcomeBriefing.open());
   decorateHeading(main.querySelector('#flow-title'), 'eye');
   main.querySelectorAll('.game-flow li').forEach((item) => {
     const title = item.querySelector('strong')?.textContent;

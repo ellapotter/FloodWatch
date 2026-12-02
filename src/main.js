@@ -8,15 +8,30 @@ import { renderFinalQuizPage } from './pages/finalQuizPage.js';
 import { renderMissionPage } from './pages/missionPage.js';
 import { renderSettingsPage } from './pages/settingsPage.js';
 import { findMissionByRoute } from './panels/missionCardPanel.js';
+import { markWelcomeBriefingViewed } from './panels/welcomeBriefingPanel.js';
 
 const app = document.querySelector('#app');
 let currentPage = null;
 let currentRoute = null;
 let suspendedMission = null;
+let welcomeHelpActive = false;
 const auxiliaryRoutes = new Set(['help', 'settings']);
 
+function renderHome() {
+  return renderHomePage({
+    onReviewWelcomeHelp() {
+      welcomeHelpActive = true;
+      window.location.hash = 'help';
+    },
+    onStartFirstMission() {
+      welcomeHelpActive = false;
+      window.location.hash = 'mission/level-1';
+    },
+  });
+}
+
 const routes = {
-  home: renderHomePage,
+  home: renderHome,
   final: renderFinalQuizPage,
 };
 
@@ -31,6 +46,8 @@ function renderCurrentRoute() {
   let page;
   let shouldCleanupCurrentPage = true;
 
+  if (currentRoute === 'help' && route !== 'help') welcomeHelpActive = false;
+
   if (auxiliaryRoutes.has(route)) {
     if (currentRoute?.startsWith('mission/') && currentPage) {
       currentPage.suspend?.();
@@ -39,7 +56,16 @@ function renderCurrentRoute() {
     }
 
     if (route === 'help') {
-      page = renderHelpPage({ returnRoute: suspendedMission?.route });
+      page = renderHelpPage({
+        returnRoute: suspendedMission?.route,
+        onContinueToLevelOne: welcomeHelpActive
+          ? () => {
+              markWelcomeBriefingViewed();
+              welcomeHelpActive = false;
+              window.location.hash = 'mission/level-1';
+            }
+          : null,
+      });
     } else {
       page = renderSettingsPage({
         returnRoute: suspendedMission?.route,
@@ -61,9 +87,9 @@ function renderCurrentRoute() {
       ? renderFinalQuizPage()
       : mission
         ? renderMissionPage(mission.id)
-        : renderHomePage();
+        : renderHome();
   } else {
-    page = routes[route]?.() ?? renderHomePage();
+    page = routes[route]?.() ?? renderHome();
   }
 
   if (shouldCleanupCurrentPage) currentPage?.cleanup?.();

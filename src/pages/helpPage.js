@@ -362,18 +362,19 @@ const renderers = {
 };
 
 // Builds the help reference using the player's saved progress.
-export function renderHelpPage({ returnRoute = null } = {}) {
+export function renderHelpPage({ returnRoute = null, onContinueToLevelOne = null } = {}) {
   const page = document.createElement('div');
   const main = document.createElement('main');
   main.className = 'page-layout help-page';
   main.innerHTML = `
-    <header class="panel help-header"><div><h1>Help Center</h1><p>Learn how to play FloodWatch and review the network basics used in each mission.</p></div>${returnRoute ? `<a class="button-link" href="#${returnRoute}">Return to Active Mission</a>` : '<a class="button-link" href="#home">Return to Home</a>'}</header>
+    <header class="panel help-header"><div><h1>Help Center</h1><p>Learn how to play FloodWatch and review the network basics used in each mission.</p></div><div class="help-header__actions">${onContinueToLevelOne ? '<button class="continue-to-level-one button--primary" type="button">Continue to Level 1</button>' : ''}${returnRoute ? `<a class="button-link" href="#${returnRoute}">Return to Active Mission</a>` : '<a class="button-link" href="#home">Return to Home</a>'}</div></header>
     <div class="help-center"><nav class="panel help-topic-navigation" aria-label="Help topics"><h2>Topics</h2><div class="help-topic-buttons"></div></nav><section class="panel help-topic-content" aria-live="polite"></section></div>
   `;
   decorateHeading(main.querySelector('.help-header h1'), 'circle-help', { size: 24 });
   const buttonContainer = main.querySelector('.help-topic-buttons');
   const content = main.querySelector('.help-topic-content');
   let activeTopicId;
+  main.querySelector('.continue-to-level-one')?.addEventListener('click', onContinueToLevelOne);
   function selectTopic(id, moveFocus = false) {
     if (!renderers[id]) return;
     if (id === activeTopicId) {
