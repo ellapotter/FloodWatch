@@ -95,5 +95,14 @@ export function renderHomePage({ onReviewWelcomeHelp, onStartFirstMission } = {}
   });
   main.querySelector('.home-sidebar').append(createProgressPanel(progress));
   page.append(createNavigationPanel(), main);
+
+  // A modal dialog must be connected to the document before showModal() runs.
+  // Defer the first-visit briefing until the router has mounted this page.
+  if (!hasViewedWelcomeBriefing()) {
+    queueMicrotask(() => {
+      if (welcomeBriefing.element.isConnected) welcomeBriefing.open();
+    });
+  }
+
   return page;
 }
