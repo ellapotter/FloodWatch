@@ -14,6 +14,7 @@ import {
 import {
   createWelcomeBriefingPanel,
   hasViewedWelcomeBriefing,
+  markWelcomeBriefingViewed,
 } from '../panels/welcomeBriefingPanel.js';
 
 // Summarizes the shared mission loop beside the mission cards.
@@ -100,7 +101,10 @@ export function renderHomePage({ onReviewWelcomeHelp, onStartFirstMission } = {}
   // Defer the first-visit briefing until the router has mounted this page.
   if (!hasViewedWelcomeBriefing()) {
     queueMicrotask(() => {
-      if (welcomeBriefing.element.isConnected) welcomeBriefing.open();
+      if (welcomeBriefing.element.isConnected) {
+        welcomeBriefing.open();
+        markWelcomeBriefingViewed();
+      }
     });
   }
 
