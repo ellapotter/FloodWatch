@@ -44,7 +44,7 @@ export const finalQuizQuestions = Object.freeze([
     ['udp', 'UDP Flood'],
     ['cache', 'HTTP Cache-Busting'],
   ], 'udp', 'A direct stream of excessive UDP datagrams consuming bandwidth is a UDP flood.'),
-  question('q7', 'udp-bandwidth', 'What happens when more there is more traffic on the network than it can handle?', [
+  question('q7', 'udp-bandwidth', 'What happens when there is more traffic on the network than it can handle?', [
     ['dropped', 'Packets may be dropped, disrupting legitimate communication'],
     ['increase', 'The network automatically increases its capacity'],
     ['guaranteed', 'Every packet is guaranteed to arrive eventually'],
